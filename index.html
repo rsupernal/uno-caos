@@ -57,18 +57,27 @@
 
         <div class="pile-arena" id="pile-arena">
           <div class="direction-ring" id="direction-ring" aria-hidden="true">
-            <span class="dir-arrow">
-              <svg class="dir-arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-                <polyline points="21 3 21 9 15 9"/>
-              </svg>
-            </span>
-            <span class="dir-arrow">
-              <svg class="dir-arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-                <polyline points="21 3 21 9 15 9"/>
-              </svg>
-            </span>
+            <div class="direction-orbit-flip">
+              <div class="direction-orbit-spin">
+                <svg class="direction-orbit-svg" viewBox="0 0 360 360" fill="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="uno-orbit-grad-a" x1="45" y1="115" x2="330" y2="155" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#f5c542" stop-opacity="0.06"/>
+                      <stop offset="48%" stop-color="#f5c542" stop-opacity="0.52"/>
+                      <stop offset="100%" stop-color="#fff4b8" stop-opacity="0.98"/>
+                    </linearGradient>
+                  </defs>
+                  <g class="orbit-arm">
+                    <path d="M 41.3 106.1 A 157 157 0 0 1 327.5 126.3" stroke="url(#uno-orbit-grad-a)" stroke-width="11" stroke-linecap="round"/>
+                    <path d="M 336.1 163.4 L 340.6 111.0 L 323.5 128.0 L 301.0 124.2 Z" fill="#fff4b8" stroke="#f5b700" stroke-width="2" stroke-linejoin="round"/>
+                  </g>
+                  <g class="orbit-arm" transform="rotate(180 180 180)">
+                    <path d="M 41.3 106.1 A 157 157 0 0 1 327.5 126.3" stroke="url(#uno-orbit-grad-a)" stroke-width="11" stroke-linecap="round"/>
+                    <path d="M 336.1 163.4 L 340.6 111.0 L 323.5 128.0 L 301.0 124.2 Z" fill="#fff4b8" stroke="#f5b700" stroke-width="2" stroke-linejoin="round"/>
+                  </g>
+                </svg>
+              </div>
+            </div>
           </div>
 
           <div class="pile-slot">

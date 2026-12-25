@@ -467,6 +467,8 @@ button:focus-visible {
 }
 
 .status-pills {
+  position: relative;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -548,7 +550,7 @@ button:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 28px;
-  padding: 26px 40px;
+  padding: 32px 48px;
   border-radius: 999px;
   background: radial-gradient(ellipse at center, var(--arena-color) 0%, rgba(0, 0, 0, 0) 74%);
   transition: background 0.35s ease, box-shadow 0.35s ease;
@@ -560,55 +562,64 @@ button:focus-visible {
 
 .direction-ring {
   position: absolute;
-  inset: -4px;
-  border-radius: 999px;
+  left: 50%;
+  top: 50%;
+  width: 304px;
+  height: 304px;
+  transform: translate(-50%, -50%);
   pointer-events: none;
-  border: 2px dashed rgba(255, 255, 255, 0.2);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 8px;
-  color: rgba(245, 197, 66, 0.78);
-  transition: border-color 0.28s ease, color 0.28s ease;
+  z-index: 0;
+  filter: drop-shadow(0 0 10px rgba(245, 197, 66, 0.3));
+  transition: filter 0.35s ease;
 }
 
-.direction-ring.is-spinning-cw {
-  border-color: rgba(255, 224, 102, 0.85);
-  animation: ringSpinCw 0.52s cubic-bezier(0.34, 1.35, 0.64, 1);
+.direction-orbit-flip {
+  width: 100%;
+  height: 100%;
+  transform: scaleX(1);
+  transition: transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1);
+  will-change: transform;
 }
 
-.direction-ring.is-spinning-ccw {
-  border-color: rgba(255, 224, 102, 0.85);
-  animation: ringSpinCcw 0.52s cubic-bezier(0.34, 1.35, 0.64, 1);
-}
-
-.direction-ring.is-bouncing {
-  border-color: rgba(255, 224, 102, 0.9);
-  animation: ringBounce 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.dir-arrow {
-  width: 26px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  background: rgba(8, 34, 24, 0.85);
-  border-radius: 50%;
-  border: 1.5px solid rgba(245, 197, 66, 0.52);
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.dir-arrow-svg {
-  width: 15px;
-  height: 15px;
-  display: block;
-}
-
-.direction-ring.ccw .dir-arrow {
+.direction-ring.ccw .direction-orbit-flip {
   transform: scaleX(-1);
 }
 
+.direction-orbit-spin {
+  width: 100%;
+  height: 100%;
+  animation: orbitSpinCw 15s linear infinite;
+  will-change: transform;
+}
+
+.direction-orbit-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.direction-ring.is-spinning-cw,
+.direction-ring.is-spinning-ccw {
+  filter: drop-shadow(0 0 22px rgba(255, 226, 110, 0.85));
+}
+
+.direction-ring.is-spinning-cw .direction-orbit-svg,
+.direction-ring.is-spinning-ccw .direction-orbit-svg {
+  animation: orbitReverseFlash 0.54s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.direction-ring.is-bouncing {
+  filter: drop-shadow(0 0 20px rgba(255, 226, 110, 0.85));
+}
+
+.direction-ring.is-bouncing .direction-orbit-svg {
+  animation: ringBounce 0.44s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
 .pile-slot {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -729,6 +740,8 @@ button:focus-visible {
 }
 
 .action-banner {
+  position: relative;
+  z-index: 3;
   padding: 7px 16px;
   border-radius: 16px;
   background: rgba(5, 22, 15, 0.78);
@@ -2145,16 +2158,15 @@ button:focus-visible {
   100% { transform: scale(1); }
 }
 
-@keyframes ringSpinCw {
-  0% { transform: rotate(0deg) scale(1); }
-  50% { transform: rotate(190deg) scale(1.04); }
-  100% { transform: rotate(360deg) scale(1); }
+@keyframes orbitSpinCw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
-@keyframes ringSpinCcw {
-  0% { transform: rotate(0deg) scale(1); }
-  50% { transform: rotate(-190deg) scale(1.04); }
-  100% { transform: rotate(-360deg) scale(1); }
+@keyframes orbitReverseFlash {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.1); }
+  100% { transform: scale(1); }
 }
 
 @keyframes ringBounce {
@@ -2363,11 +2375,12 @@ button:focus-visible {
 
   .pile-arena {
     gap: 16px;
-    padding: 12px 34px;
+    padding: 22px 38px;
   }
 
   .direction-ring {
-    padding: 0 4px;
+    width: 234px;
+    height: 234px;
   }
 
   .action-banner {
@@ -2565,6 +2578,11 @@ button:focus-visible {
   .hand-fan.is-very-dense .hand-card-btn {
     margin-left: -24px;
   }
+
+  .direction-ring {
+    width: 214px;
+    height: 214px;
+  }
 }
 
 @media (max-height: 690px) and (max-width: 820px) {
@@ -2574,7 +2592,12 @@ button:focus-visible {
   }
 
   .pile-arena {
-    padding: 8px 30px;
+    padding: 16px 32px;
+  }
+
+  .direction-ring {
+    width: 198px;
+    height: 198px;
   }
 
   .hand-scroll {
@@ -2598,7 +2621,8 @@ button:focus-visible {
     scroll-behavior: auto !important;
   }
 
-  .table-stage.is-shaking {
+  .table-stage.is-shaking,
+  .direction-orbit-spin {
     animation: none !important;
   }
 
@@ -2658,18 +2682,27 @@ button:focus-visible {
 
         <div class="pile-arena" id="pile-arena">
           <div class="direction-ring" id="direction-ring" aria-hidden="true">
-            <span class="dir-arrow">
-              <svg class="dir-arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-                <polyline points="21 3 21 9 15 9"/>
-              </svg>
-            </span>
-            <span class="dir-arrow">
-              <svg class="dir-arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-                <polyline points="21 3 21 9 15 9"/>
-              </svg>
-            </span>
+            <div class="direction-orbit-flip">
+              <div class="direction-orbit-spin">
+                <svg class="direction-orbit-svg" viewBox="0 0 360 360" fill="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="uno-orbit-grad-a" x1="45" y1="115" x2="330" y2="155" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#f5c542" stop-opacity="0.06"/>
+                      <stop offset="48%" stop-color="#f5c542" stop-opacity="0.52"/>
+                      <stop offset="100%" stop-color="#fff4b8" stop-opacity="0.98"/>
+                    </linearGradient>
+                  </defs>
+                  <g class="orbit-arm">
+                    <path d="M 41.3 106.1 A 157 157 0 0 1 327.5 126.3" stroke="url(#uno-orbit-grad-a)" stroke-width="11" stroke-linecap="round"/>
+                    <path d="M 336.1 163.4 L 340.6 111.0 L 323.5 128.0 L 301.0 124.2 Z" fill="#fff4b8" stroke="#f5b700" stroke-width="2" stroke-linejoin="round"/>
+                  </g>
+                  <g class="orbit-arm" transform="rotate(180 180 180)">
+                    <path d="M 41.3 106.1 A 157 157 0 0 1 327.5 126.3" stroke="url(#uno-orbit-grad-a)" stroke-width="11" stroke-linecap="round"/>
+                    <path d="M 336.1 163.4 L 340.6 111.0 L 323.5 128.0 L 301.0 124.2 Z" fill="#fff4b8" stroke="#f5b700" stroke-width="2" stroke-linejoin="round"/>
+                  </g>
+                </svg>
+              </div>
+            </div>
           </div>
 
           <div class="pile-slot">
