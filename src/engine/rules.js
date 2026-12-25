@@ -1,0 +1,89 @@
+import { ACTIVE_SPECIAL_TYPES, CARD_POINTS } from './constants.js';
+
+export function isActiveSpecialType(type) {
+  return ACTIVE_SPECIAL_TYPES.includes(type);
+}
+
+export function isBombDefuseCard(card, activeColor) {
+  if (!card) return false;
+  if (card.isWild) return true;
+  return (
+    card.color === activeColor &&
+    card.type === 'number' &&
+    (card.value === 7 || card.value === 8 || card.value === 9)
+  );
+}
+
+export function getCardPoints(card) {
+  if (!card) return 0;
+  if (card.type === 'number') return card.value || 0;
+  return CARD_POINTS[card.type] || 0;
+}
+
+export function calculateHandPoints(hand) {
+  if (!Array.isArray(hand)) return 0;
+  return hand.reduce((sum, card) => sum + getCardPoints(card), 0);
+}
+
+export function canPlayCard(card, state) {
+  if (!card || !state) return false;
+
+  if (state.pendingDraw > 0) {
+    if (card.type === 'shield') return true;
+    if (!state.config.stacking) return false;
+
+    const effectiveMirrorType =
+      card.type === 'mirror' ? state.lastSpecialPlayed : card.type;
+
+    if (state.pendingDrawType === 'draw2') {
+      return effectiveMirrorType === 'draw2' || effectiveMirrorType === 'wild4';
+    }
+    if (state.pendingDrawType === 'wild4') {
+      return effectiveMirrorType === 'wild4';
+    }
+    return false;
+  }
+
+  if (card.isWild) return true;
+
+  if (state.colorLock && state.colorLock.turnsRemaining > 0) {
+    return card.color === state.colorLock.color;
+  }
+
+  const topCard = state.topCard
+    ? state.topCard
+    : state.discardPile && state.discardPile.length > 0
+      ? state.discardPile[state.discardPile.length - 1]
+      : null;
+
+  if (!topCard) return true;
+
+  if (card.color === state.activeColor) return true;
+  if (
+    card.type === 'number' &&
+    topCard.type === 'number' &&
+    card.value === topCard.value
+  ) {
+    return true;
+  }
+  if (card.type !== 'number' && card.type === topCard.type) {
+    return true;
+  }
+  return false;
+}
+
+export function getPlayableCards(hand, state) {
+  return hand.filter((card) => canPlayCard(card, state));
+}
+
+export function needsColorSelection(type) {
+  return (
+    type === 'wild' ||
+    type === 'wild4' ||
+    type === 'vortex' ||
+    type === 'lock' ||
+    type === 'gift' ||
+    type === 'storm' ||
+    type === 'bomb'
+  );
+}

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UNO Caos — Jogo de Cartas contra Robôs</title>
+  <meta
+    name="description"
+    content="Jogue UNO Caos contra 1 a 3 robôs com 4 níveis de dificuldade 100% justos, 7 cartas especiais inéditas, compra contínua e Modo Torneio."
+  />
+  <meta name="theme-color" content="#0d5a3b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="UNO Caos" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E52521' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cellipse cx='32' cy='32' rx='24' ry='18' fill='%23181A20' transform='rotate(-20 32 32)'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Trebuchet MS,sans-serif' font-weight='900' font-size='21' fill='%23F5B700'%3EUNO%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./src/styles/theme.css" />
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">UNO</div>
+        <div class="brand-text">
+          <h1 class="brand-title" style="margin:0;">UNO Caos</h1>
+          <span class="brand-sub" id="brand-subtitle">Configure sua mesa</span>
+        </div>
+      </div>
+
+      <nav class="topbar-actions" aria-label="Ações da partida">
+        <button type="button" class="btn-pill" id="btn-new-game" title="Nova partida / Configurar mesa">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="btn-label">Mesa</span>
+        </button>
+        <button type="button" class="btn-pill" id="btn-guide" title="Guia interativo das cartas">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span class="btn-label">Guia</span>
+        </button>
+        <button type="button" class="btn-pill" id="btn-stats" title="Estatísticas e histórico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          <span class="btn-label">Placar</span>
+        </button>
+        <button type="button" class="btn-pill" id="btn-mute" title="Ativar/desativar som">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <span class="btn-label">Som</span>
+        </button>
+      </nav>
+    </header>
+
+    <main class="table-stage mode-1v1" id="table-stage">
+      <div class="opp-slot-top" id="opp-slot-top"></div>
+      <div class="opp-slot-left" id="opp-slot-left"></div>
+
+      <section class="center-arena" aria-label="Centro da mesa">
+        <div class="status-pills" id="status-pills"></div>
+
+        <div class="pile-arena">
+          <div class="direction-ring" id="direction-ring" aria-hidden="true">
+            <span class="dir-arrow">↻</span>
+            <span class="dir-arrow">↻</span>
+          </div>
+
+          <div class="pile-slot">
+            <button type="button" class="draw-stack-btn" id="draw-pile-btn" aria-label="Comprar carta"></button>
+            <span class="pile-caption" id="draw-count">Monte</span>
+          </div>
+
+          <div class="pile-slot">
+            <div class="discard-wrap" id="discard-wrap"></div>
+            <span class="pile-caption">Descarte</span>
+          </div>
+        </div>
+
+        <div class="action-banner" id="action-banner" role="status" aria-live="polite">
+          Prepare sua mesa e desafie os robôs!
+        </div>
+      </section>
+
+      <div class="opp-slot-right" id="opp-slot-right"></div>
+
+      <section class="player-zone" aria-label="Sua mão">
+        <div class="player-toolbar" id="player-toolbar"></div>
+        <div class="hand-scroll">
+          <div class="hand-fan" id="hand-fan"></div>
+        </div>
+      </section>
+    </main>
+
+    <div class="fx-toast-layer" id="fx-toast-layer" aria-live="polite"></div>
+
+    <div class="modal-backdrop is-hidden" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card" id="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modal-title">UNO Caos</h2>
+          <button type="button" class="modal-close" id="modal-close" aria-label="Fechar">×</button>
+        </div>
+        <div class="modal-body" id="modal-body"></div>
+        <div class="modal-footer" id="modal-footer"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/ui/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "UNO Caos",
+  "short_name": "UNO Caos",
+  "description": "Jogo web inspirado em Uno contra 1 a 3 robôs com 7 cartas especiais inéditas e IA justa em 4 níveis.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#073322",
+  "theme_color": "#0d5a3b",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

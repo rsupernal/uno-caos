@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0d5a3b"/>
+  <rect x="44" y="44" width="424" height="424" rx="88" fill="#E52521" stroke="#FFFFFF" stroke-width="22"/>
+  <ellipse cx="256" cy="256" rx="188" ry="132" fill="#181A20" stroke="#F5C542" stroke-width="14" transform="rotate(-22 256 256)"/>
+  <text x="256" y="274" text-anchor="middle" font-family="Trebuchet MS, Arial Black, sans-serif" font-weight="900" font-size="136" fill="#F5B700" transform="rotate(-10 256 256)">UNO</text>
+  <text x="256" y="340" text-anchor="middle" font-family="Trebuchet MS, Arial Black, sans-serif" font-weight="900" font-size="48" letter-spacing="8" fill="#FFFFFF" transform="rotate(-10 256 340)">CAOS</text>
+</svg>
