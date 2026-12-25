@@ -94,7 +94,7 @@ export function shuffle(cards, rng = Math.random) {
   return arr;
 }
 
-export function drawCardFromState(state, rng = Math.random) {
+export function drawCardFromState(state, rng = Math.random, onReshuffle = null) {
   if (state.drawPile.length === 0) {
     if (state.discardPile.length <= 1) {
       return null;
@@ -103,6 +103,9 @@ export function drawCardFromState(state, rng = Math.random) {
     const recyclable = state.discardPile.slice(0, -1);
     state.drawPile = shuffle(recyclable, rng);
     state.discardPile = [topCard];
+    if (typeof onReshuffle === 'function') {
+      onReshuffle(state.drawPile.length);
+    }
   }
   return state.drawPile.pop() || null;
 }

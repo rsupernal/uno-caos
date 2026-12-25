@@ -110,9 +110,59 @@ class SoundEngine {
     this._tone(320, 0.07, { type: 'triangle', volume: 0.08, slideTo: 180 });
   }
 
-  drawCard() {
-    this._noise(0.055, { volume: 0.09, filterFreq: 1400, filterType: 'bandpass' });
-    this._tone(240, 0.06, { type: 'sine', volume: 0.05, slideTo: 360 });
+  drawCard(stepIndex = 0) {
+    const step = Math.max(0, Math.min(Number(stepIndex) || 0, 12));
+    this._noise(0.055, {
+      volume: 0.09,
+      filterFreq: 1350 + step * 75,
+      filterType: 'bandpass',
+    });
+    this._tone(240 + step * 18, 0.06, {
+      type: 'sine',
+      volume: 0.055,
+      slideTo: 360 + step * 22,
+    });
+  }
+
+  dealCard(stepIndex = 0) {
+    const step = Math.max(0, Math.min(Number(stepIndex) || 0, 20));
+    this._noise(0.04, {
+      volume: 0.065,
+      filterFreq: 1650 + (step % 7) * 90,
+      filterType: 'highpass',
+    });
+    this._tone(290 + (step % 7) * 16, 0.04, {
+      type: 'triangle',
+      volume: 0.038,
+      slideTo: 210,
+    });
+  }
+
+  cardFlip() {
+    this._noise(0.045, { volume: 0.075, filterFreq: 2300, filterType: 'bandpass' });
+    this._tone(420, 0.05, { type: 'sine', volume: 0.045, slideTo: 580 });
+  }
+
+  reverse() {
+    this._tone(340, 0.12, { type: 'triangle', volume: 0.09, slideTo: 620 });
+    this._tone(620, 0.14, { type: 'triangle', volume: 0.08, delay: 0.08, slideTo: 360 });
+  }
+
+  skip() {
+    this._tone(540, 0.08, { type: 'square', volume: 0.07, slideTo: 420 });
+    this._tone(360, 0.12, { type: 'square', volume: 0.075, delay: 0.075, slideTo: 240 });
+  }
+
+  colorChime(color = 'wild') {
+    const freqMap = {
+      red: 440,
+      yellow: 554,
+      green: 523,
+      blue: 494,
+    };
+    const base = freqMap[color] || 523;
+    this._tone(base, 0.11, { type: 'sine', volume: 0.09 });
+    this._tone(base * 1.25, 0.16, { type: 'triangle', volume: 0.085, delay: 0.06 });
   }
 
   shuffle() {

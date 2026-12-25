@@ -360,8 +360,12 @@ export class GameEngine {
 
   _drawMany(playerIndex, count, reason) {
     const drawn = [];
+    const reshuffledAt = [];
     for (let i = 0; i < count; i++) {
-      const card = drawCardFromState(this.state, this.rng);
+      const card = drawCardFromState(this.state, this.rng, (recycledCount) => {
+        reshuffledAt.push({ index: drawn.length, recycledCount });
+        this._emit('deck_reshuffled', { recycledCount });
+      });
       if (!card) break;
       this.players[playerIndex].hand.push(card);
       drawn.push(card);
@@ -373,6 +377,7 @@ export class GameEngine {
       cards: drawn.map((c) => ({ ...c })),
       reason,
       activeColor: this.state.activeColor,
+      reshuffledAt,
     });
     return drawn;
   }
@@ -655,6 +660,13 @@ export class GameEngine {
       if (!this._isColorLocked() && !isMirror) {
         s.activeColor = card.color;
       }
+      const skippedIndex = this._nextIndex(playerIndex, 1);
+      this._emit('player_skipped', {
+        byIndex: playerIndex,
+        skippedIndex,
+        skippedName: this.players[skippedIndex].name,
+        viaReverse: false,
+      });
       if (finishOrResume({ type: 'advance', actorIndex: playerIndex, steps: 2 })) {
         return { ok: true };
       }
@@ -670,6 +682,13 @@ export class GameEngine {
       let steps = 1;
       if (this.players.length === 2) {
         steps = 2;
+        const skippedIndex = this._nextIndex(playerIndex, 1);
+        this._emit('player_skipped', {
+          byIndex: playerIndex,
+          skippedIndex,
+          skippedName: this.players[skippedIndex].name,
+          viaReverse: true,
+        });
       } else {
         s.direction *= -1;
         this._emit('direction_reversed', { direction: s.direction });
@@ -893,6 +912,7 @@ export class GameEngine {
       playerName: player.name,
       color,
       count: tossed.length,
+      cards: tossed.map((c) => ({ ...c })),
     });
     return tossed.length;
   }
@@ -1027,6 +1047,7 @@ export class GameEngine {
       toIndex: targetIndex,
       toName: this.players[targetIndex].name,
       count: giftCards.length,
+      cards: giftCards.map((c) => ({ ...c })),
       activeColor: s.activeColor,
     });
 
@@ -1059,6 +1080,12 @@ export class GameEngine {
     for (const c of giftCards) {
       this.players[targetIndex].hand.push(c);
     }
+
+    this._emit('gift_delivered', {
+      fromIndex: playerIndex,
+      toIndex: targetIndex,
+      count: giftCards.length,
+    });
 
     if (sender.hand.length === 0) {
       this._finishRound(playerIndex, giftCardObj);
@@ -1104,8 +1131,11 @@ export class GameEngine {
         newTarget = this._nextIndex(playerIndex, 1);
       }
 
+      let returnedGiftCount = 0;
       if (attack.kind === 'gift') {
-        for (const c of attack.giftCards || []) {
+        const returned = attack.giftCards || [];
+        returnedGiftCount = returned.length;
+        for (const c of returned) {
           this.players[attack.originalFromIndex].hand.push(c);
         }
         attack.giftCards = [];
@@ -1113,14 +1143,18 @@ export class GameEngine {
         attack.amount = 2;
       }
 
-      this._emit('shield_reflected', {
+      const reflectPayload = {
         byIndex: playerIndex,
         byName: defender.name,
         toIndex: newTarget,
         toName: this.players[newTarget].name,
         kind: attack.kind,
         amount: attack.amount,
-      });
+      };
+      if (returnedGiftCount > 0) {
+        reflectPayload.returnedGiftCount = returnedGiftCount;
+      }
+      this._emit('shield_reflected', reflectPayload);
 
       if (defender.hand.length === 0) {
         s.pendingDraw = 0;
@@ -1152,10 +1186,16 @@ export class GameEngine {
     }
 
     if (attack.kind === 'gift') {
-      for (const c of attack.giftCards || []) {
+      const delivered = attack.giftCards || [];
+      for (const c of delivered) {
         defender.hand.push(c);
       }
       attack.giftCards = [];
+      this._emit('gift_delivered', {
+        fromIndex: attack.fromIndex,
+        toIndex: playerIndex,
+        count: delivered.length,
+      });
       this._resumeAfterAttackResolution(attack, playerIndex);
       return { ok: true };
     }
@@ -1192,11 +1232,15 @@ export class GameEngine {
     }
 
     const drawn = [];
+    const reshuffledAt = [];
     let playableCard = null;
     const ruleCtx = this._getRuleContext();
 
     while (true) {
-      const card = drawCardFromState(s, this.rng);
+      const card = drawCardFromState(s, this.rng, (recycledCount) => {
+        reshuffledAt.push({ index: drawn.length, recycledCount });
+        this._emit('deck_reshuffled', { recycledCount });
+      });
       if (!card) break;
       this.players[playerIndex].hand.push(card);
       drawn.push(card);
@@ -1214,6 +1258,7 @@ export class GameEngine {
       reason: 'continuous',
       activeColor: s.activeColor,
       foundPlayable: Boolean(playableCard),
+      reshuffledAt,
     });
 
     if (playableCard) {

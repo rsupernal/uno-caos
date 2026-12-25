@@ -55,10 +55,20 @@
       <section class="center-arena" aria-label="Centro da mesa">
         <div class="status-pills" id="status-pills"></div>
 
-        <div class="pile-arena">
+        <div class="pile-arena" id="pile-arena">
           <div class="direction-ring" id="direction-ring" aria-hidden="true">
-            <span class="dir-arrow">↻</span>
-            <span class="dir-arrow">↻</span>
+            <span class="dir-arrow">
+              <svg class="dir-arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                <polyline points="21 3 21 9 15 9"/>
+              </svg>
+            </span>
+            <span class="dir-arrow">
+              <svg class="dir-arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                <polyline points="21 3 21 9 15 9"/>
+              </svg>
+            </span>
           </div>
 
           <div class="pile-slot">
@@ -81,12 +91,13 @@
 
       <section class="player-zone" aria-label="Sua mão">
         <div class="player-toolbar" id="player-toolbar"></div>
-        <div class="hand-scroll">
+        <div class="hand-scroll" id="hand-scroll">
           <div class="hand-fan" id="hand-fan"></div>
         </div>
       </section>
     </main>
 
+    <div class="fx-flight-layer" id="fx-flight-layer" aria-hidden="true"></div>
     <div class="fx-toast-layer" id="fx-toast-layer" aria-live="polite"></div>
 
     <div class="modal-backdrop is-hidden" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">

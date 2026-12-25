@@ -16,6 +16,8 @@ const MODULE_ORDER = [
   'src/storage/statsStore.js',
   'src/ui/cardRenderer.js',
   'src/ui/modals.js',
+  'src/ui/pacing.js',
+  'src/ui/animator.js',
   'src/ui/app.js',
 ];
 
@@ -48,19 +50,22 @@ function build() {
 
   const bundledJs = `(() => {\n'use strict';\n\n${bundledParts.join('\n\n')}\n})();`;
 
+  // Validate syntax & duplicate top-level identifiers before writing output
+  new Function(bundledJs);
+
   let outHtml = html.replace(
     /\s*<link\s+rel="manifest"\s+href="\.\/manifest\.webmanifest"\s*\/?>/,
-    ''
+    () => ''
   );
 
   outHtml = outHtml.replace(
     /<link\s+rel="stylesheet"\s+href="\.\/src\/styles\/theme\.css"\s*\/?>/,
-    `<style>\n${css}\n</style>`
+    () => `<style>\n${css}\n</style>`
   );
 
   outHtml = outHtml.replace(
     /<script\s+type="module"\s+src="\.\/src\/ui\/app\.js"><\/script>/,
-    `<script>\n${bundledJs}\n</script>`
+    () => `<script>\n${bundledJs}\n</script>`
   );
 
   const distPath = resolve(rootDir, 'dist/uno-caos-standalone.html');

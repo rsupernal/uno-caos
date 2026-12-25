@@ -511,3 +511,129 @@ test('Simulação estatística: 200 partidas 1v1 (Mestre vs Fácil) e 100 partid
     `Esperava taxa >= 35% para Mestre contra 3 Fáceis, obteve ${masterWins4p}%`
   );
 });
+
+test('Eventos aditivos: deck_reshuffled e reshuffledAt em compra contínua e penalidade', () => {
+  const engine = new GameEngine({ botCount: 1 }, createSeededRng(77));
+  const events = [];
+  engine.subscribe((ev) => events.push(ev));
+
+  const top = makeCard('red', 'number', 5);
+  const recycledA = makeCard('blue', 'number', 2);
+  const recycledB = makeCard('red', 'number', 9);
+  const firstDraw = makeCard('green', 'number', 3);
+
+  engine.players[0].hand = [makeCard('yellow', 'number', 1)];
+  setupCustomState(engine, {
+    drawPile: [firstDraw],
+    discardPile: [recycledA, recycledB, top],
+    activeColor: 'red',
+  });
+
+  const res = engine.drawContinuous(0);
+  assert.equal(res.ok, true);
+
+  const reshuffles = events.filter((e) => e.type === 'deck_reshuffled');
+  assert.equal(reshuffles.length, 1);
+  assert.equal(reshuffles[0].recycledCount, 2);
+
+  const drawnEv = events.find((e) => e.type === 'cards_drawn');
+  assert.ok(drawnEv);
+  assert.equal(Array.isArray(drawnEv.reshuffledAt), true);
+  assert.equal(drawnEv.reshuffledAt.length, 1);
+  assert.equal(drawnEv.reshuffledAt[0].index, 1);
+  assert.equal(drawnEv.reshuffledAt[0].recycledCount, 2);
+});
+
+test('Eventos aditivos: storm_triggered.cards, player_skipped (skip e reverse 1v1), gift_delivered e returnedGiftCount', () => {
+  // 1. Storm includes tossed cards
+  const engineStorm = new GameEngine({ botCount: 1 }, createSeededRng(81));
+  const stormEvents = [];
+  engineStorm.subscribe((ev) => stormEvents.push(ev));
+  const stormCard = makeCard('blue', 'storm');
+  const b1 = makeCard('blue', 'number', 2);
+  const b2 = makeCard('blue', 'number', 7);
+  const r1 = makeCard('red', 'number', 4);
+  engineStorm.players[0].hand = [stormCard, b1, b2, r1];
+  setupCustomState(engineStorm, {
+    discardPile: [makeCard('blue', 'number', 1)],
+    activeColor: 'blue',
+  });
+  assert.equal(engineStorm.playCard(0, stormCard.id).ok, true);
+  const stormEv = stormEvents.find((e) => e.type === 'storm_triggered');
+  assert.ok(stormEv);
+  assert.equal(stormEv.count, 2);
+  assert.deepEqual(
+    stormEv.cards.map((c) => c.id),
+    [b1.id, b2.id]
+  );
+
+  // 2. player_skipped on Skip and 1v1 Reverse
+  const engineSkip = new GameEngine({ botCount: 1 }, createSeededRng(82));
+  const skipEvents = [];
+  engineSkip.subscribe((ev) => skipEvents.push(ev));
+  const skipCard = makeCard('red', 'skip');
+  const revCard = makeCard('red', 'reverse');
+  engineSkip.players[0].hand = [skipCard, revCard, makeCard('green', 'number', 3)];
+  setupCustomState(engineSkip, {
+    discardPile: [makeCard('red', 'number', 2)],
+    activeColor: 'red',
+  });
+  assert.equal(engineSkip.playCard(0, skipCard.id).ok, true);
+  assert.equal(engineSkip.playCard(0, revCard.id).ok, true);
+  const skipped = skipEvents.filter((e) => e.type === 'player_skipped');
+  assert.equal(skipped.length, 2);
+  assert.equal(skipped[0].skippedIndex, 1);
+  assert.equal(skipped[0].viaReverse, false);
+  assert.equal(skipped[1].skippedIndex, 1);
+  assert.equal(skipped[1].viaReverse, true);
+
+  // 3. gift_sent.cards + direct gift_delivered
+  const engineGiftDirect = new GameEngine({ botCount: 1 }, createSeededRng(83));
+  const giftDirectEvents = [];
+  engineGiftDirect.subscribe((ev) => giftDirectEvents.push(ev));
+  const giftCard = makeCard('wild', 'gift', null, true);
+  const g1 = makeCard('red', 'number', 9);
+  const g2 = makeCard('yellow', 'number', 8);
+  engineGiftDirect.players[0].hand = [giftCard, g1, g2, makeCard('blue', 'number', 1)];
+  engineGiftDirect.players[1].hand = [makeCard('green', 'number', 4)];
+  setupCustomState(engineGiftDirect, {
+    discardPile: [makeCard('red', 'number', 2)],
+    activeColor: 'red',
+  });
+  assert.equal(engineGiftDirect.playCard(0, giftCard.id).ok, true);
+  assert.equal(engineGiftDirect.submitGift(0, 1, [g1.id, g2.id], 'blue').ok, true);
+  const giftSentEv = giftDirectEvents.find((e) => e.type === 'gift_sent');
+  const giftDelivEv = giftDirectEvents.find((e) => e.type === 'gift_delivered');
+  assert.ok(giftSentEv);
+  assert.deepEqual(
+    giftSentEv.cards.map((c) => c.id),
+    [g1.id, g2.id]
+  );
+  assert.ok(giftDelivEv);
+  assert.equal(giftDelivEv.toIndex, 1);
+  assert.equal(giftDelivEv.count, 2);
+
+  // 4. shield_reflected.returnedGiftCount when reflecting Gift
+  const engineGiftReflect = new GameEngine({ botCount: 1 }, createSeededRng(84));
+  const reflectEvents = [];
+  engineGiftReflect.subscribe((ev) => reflectEvents.push(ev));
+  const giftCard2 = makeCard('wild', 'gift', null, true);
+  const gx = makeCard('red', 'number', 6);
+  const gy = makeCard('green', 'number', 5);
+  engineGiftReflect.players[0].hand = [giftCard2, gx, gy, makeCard('blue', 'number', 2)];
+  engineGiftReflect.players[1].hand = [
+    makeCard('wild', 'shield', null, true),
+    makeCard('yellow', 'number', 3),
+  ];
+  setupCustomState(engineGiftReflect, {
+    discardPile: [makeCard('red', 'number', 1)],
+    activeColor: 'red',
+  });
+  assert.equal(engineGiftReflect.playCard(0, giftCard2.id).ok, true);
+  assert.equal(engineGiftReflect.submitGift(0, 1, [gx.id, gy.id], 'green').ok, true);
+  assert.equal(engineGiftReflect.respondToShield(1, true).ok, true);
+  const reflectEv = reflectEvents.find((e) => e.type === 'shield_reflected');
+  assert.ok(reflectEv);
+  assert.equal(reflectEv.returnedGiftCount, 2);
+});
+
