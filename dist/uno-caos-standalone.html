@@ -549,8 +549,9 @@ button:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 28px;
-  padding: 32px 48px;
+  gap: 20px;
+  padding: 44px 56px;
+  min-height: 286px;
   border-radius: 999px;
   background: radial-gradient(ellipse at center, var(--arena-color) 0%, rgba(0, 0, 0, 0) 74%);
   transition: background 0.35s ease, box-shadow 0.35s ease;
@@ -564,8 +565,8 @@ button:focus-visible {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 304px;
-  height: 304px;
+  width: 288px;
+  height: 288px;
   transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 0;
@@ -2275,11 +2276,40 @@ button:focus-visible {
 
   .opponent-pod {
     min-width: 0;
-    padding: 7px 9px;
+    padding: 6px 10px;
     border-radius: 14px;
     width: 100%;
-    max-width: 220px;
-    gap: 5px;
+    max-width: 310px;
+    gap: 8px;
+  }
+
+  .table-stage.mode-1v1 .opponent-pod {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 6px 12px;
+  }
+
+  .table-stage.mode-1v1 .opp-header {
+    justify-content: flex-start;
+    width: auto;
+    gap: 8px;
+  }
+
+  .table-stage.mode-1v1 .opp-avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 0.74rem;
+  }
+
+  .table-stage.mode-1v1 .opp-fan {
+    height: 30px;
+    padding: 0;
+  }
+
+  .table-stage.mode-1v1 .opp-back-mini {
+    width: 20px;
+    height: 29px;
+    margin-left: -12px;
   }
 
   .table-stage.mode-3p .opponent-pod,
@@ -2347,47 +2377,50 @@ button:focus-visible {
   }
 
   .opp-fan {
-    height: 36px;
+    height: 34px;
   }
 
   .opp-back-mini {
-    width: 24px;
-    height: 35px;
-    margin-left: -14px;
+    width: 22px;
+    height: 32px;
+    margin-left: -13px;
   }
 
   .center-arena {
-    gap: 7px;
+    gap: 8px;
   }
 
   .status-pills {
-    gap: 6px;
-    min-height: 28px;
+    gap: 5px;
+    min-height: 26px;
   }
 
   .status-chip {
-    padding: 4px 10px;
+    padding: 3px 9px;
     border-radius: 12px;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     line-height: 1.25;
     text-align: center;
   }
 
   .pile-arena {
     gap: 16px;
-    padding: 22px 38px;
+    padding: 38px 40px;
+    min-height: 224px;
   }
 
   .direction-ring {
-    width: 234px;
-    height: 234px;
+    width: 224px;
+    height: 224px;
   }
 
+  /* Keep mobile table uncluttered: status chips, turn badge, animations and compact top toasts convey state cleanly */
   .action-banner {
-    padding: 6px 12px;
-    font-size: 0.79rem;
-    border-radius: 14px;
-    max-width: 100%;
+    display: none;
+  }
+
+  .player-zone.has-selection .player-toolbar {
+    display: none;
   }
 
   .selection-tray {
@@ -2412,7 +2445,7 @@ button:focus-visible {
   /* Generous touch target widths in mobile hand (scrolls smoothly horizontally) */
   .hand-scroll {
     justify-content: flex-start;
-    padding: 30px 12px 8px;
+    padding: 26px 12px 8px;
   }
 
   .hand-fan {
@@ -2437,10 +2470,23 @@ button:focus-visible {
     margin-right: 14px;
   }
 
+  /* Slim non-overlapping toast anchored neatly inside the topbar zone on mobile */
   .fx-toast-layer {
     flex-direction: column;
     align-items: center;
-    padding: 102px 12px 0;
+    padding: 8px 12px 0;
+  }
+
+  .fx-toast {
+    padding: 5px 13px;
+    font-size: 0.78rem;
+    border-width: 1.5px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.44);
+  }
+
+  .fx-toast.is-uno,
+  .fx-toast.is-combo {
+    font-size: 0.86rem;
   }
 
   .setup-hero {
@@ -2517,12 +2563,12 @@ button:focus-visible {
   }
 
   .fx-toast-layer {
-    padding-top: 98px;
+    padding-top: 6px;
   }
 
   .fx-toast {
-    font-size: 0.86rem;
-    padding: 6px 14px;
+    font-size: 0.74rem;
+    padding: 4px 11px;
   }
 
   .tabs-bar {
@@ -2579,9 +2625,15 @@ button:focus-visible {
     margin-left: -24px;
   }
 
+  .pile-arena {
+    gap: 14px;
+    padding: 36px 36px;
+    min-height: 212px;
+  }
+
   .direction-ring {
-    width: 214px;
-    height: 214px;
+    width: 212px;
+    height: 212px;
   }
 }
 
@@ -2592,12 +2644,14 @@ button:focus-visible {
   }
 
   .pile-arena {
-    padding: 16px 32px;
+    gap: 12px;
+    padding: 32px 32px;
+    min-height: 196px;
   }
 
   .direction-ring {
-    width: 198px;
-    height: 198px;
+    width: 196px;
+    height: 196px;
   }
 
   .hand-scroll {
@@ -2606,7 +2660,7 @@ button:focus-visible {
   }
 
   .center-arena {
-    gap: 5px;
+    gap: 6px;
   }
 }
 
@@ -2686,19 +2740,18 @@ button:focus-visible {
               <div class="direction-orbit-spin">
                 <svg class="direction-orbit-svg" viewBox="0 0 360 360" fill="none" aria-hidden="true">
                   <defs>
-                    <linearGradient id="uno-orbit-grad-a" x1="45" y1="115" x2="330" y2="155" gradientUnits="userSpaceOnUse">
+                    <linearGradient id="uno-orbit-grad-a" x1="52.79" y1="100.51" x2="329.63" y2="169.54" gradientUnits="userSpaceOnUse">
                       <stop offset="0%" stop-color="#f5c542" stop-opacity="0.06"/>
-                      <stop offset="48%" stop-color="#f5c542" stop-opacity="0.52"/>
-                      <stop offset="100%" stop-color="#fff4b8" stop-opacity="0.98"/>
+                      <stop offset="52%" stop-color="#f5c542" stop-opacity="0.54"/>
+                      <stop offset="84%" stop-color="#ffe77a" stop-opacity="0.92"/>
+                      <stop offset="100%" stop-color="#fff8cc" stop-opacity="1"/>
                     </linearGradient>
                   </defs>
                   <g class="orbit-arm">
-                    <path d="M 41.3 106.1 A 157 157 0 0 1 327.5 126.3" stroke="url(#uno-orbit-grad-a)" stroke-width="11" stroke-linecap="round"/>
-                    <path d="M 336.1 163.4 L 340.6 111.0 L 323.5 128.0 L 301.0 124.2 Z" fill="#fff4b8" stroke="#f5b700" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M 48.38 97.76 A 155.2 155.2 0 0 1 321.78 116.87 L 327.89 101.36 Q 335.39 139.81 329.63 169.54 Q 315.06 145.07 296.99 117.8 L 312.28 121.1 A 144.8 144.8 0 0 0 57.2 103.27 A 5.2 5.2 0 0 1 48.38 97.76 Z" fill="url(#uno-orbit-grad-a)"/>
                   </g>
                   <g class="orbit-arm" transform="rotate(180 180 180)">
-                    <path d="M 41.3 106.1 A 157 157 0 0 1 327.5 126.3" stroke="url(#uno-orbit-grad-a)" stroke-width="11" stroke-linecap="round"/>
-                    <path d="M 336.1 163.4 L 340.6 111.0 L 323.5 128.0 L 301.0 124.2 Z" fill="#fff4b8" stroke="#f5b700" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M 48.38 97.76 A 155.2 155.2 0 0 1 321.78 116.87 L 327.89 101.36 Q 335.39 139.81 329.63 169.54 Q 315.06 145.07 296.99 117.8 L 312.28 121.1 A 144.8 144.8 0 0 0 57.2 103.27 A 5.2 5.2 0 0 1 48.38 97.76 Z" fill="url(#uno-orbit-grad-a)"/>
                   </g>
                 </svg>
               </div>
@@ -8216,10 +8269,11 @@ function cancelAllAsyncWork({ bumpSession = true, clearToasts = true } = {}) {
 function showToast(text, variant = '', baseLifetimeMs = 1900) {
   if (!els.fxLayer || !text) return;
 
-  // Keep at most 2 stacked toasts visible so simultaneous events never clobber each other
+  const isCompact = typeof window !== 'undefined' && window.innerWidth <= 820;
+  const maxVisible = isCompact ? 1 : 2;
   const existing = els.fxLayer.querySelectorAll('.fx-toast:not(.is-exiting)');
-  if (existing.length >= 2) {
-    const oldest = existing[0];
+  for (let i = 0; i <= existing.length - maxVisible; i++) {
+    const oldest = existing[i];
     oldest.classList.add('is-exiting');
     trackToastTimeout(() => {
       if (oldest.parentNode) oldest.parentNode.removeChild(oldest);
@@ -8231,7 +8285,8 @@ function showToast(text, variant = '', baseLifetimeMs = 1900) {
   toast.textContent = text;
   els.fxLayer.appendChild(toast);
 
-  const lifetime = Math.max(450, scaleAnimDuration(baseLifetimeMs));
+  const scaled = scaleAnimDuration(baseLifetimeMs);
+  const lifetime = Math.max(450, isCompact ? Math.min(scaled, 1450) : scaled);
   trackToastTimeout(() => {
     toast.classList.add('is-exiting');
     trackToastTimeout(() => {
@@ -8626,11 +8681,11 @@ function syncStatusPills(view) {
     dot = colorChip.querySelector('.color-dot');
     label = colorChip.querySelector('.color-label');
   }
+  const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 480;
   const hasColor = Boolean(view.activeColor);
   const colorHex = hasColor ? COLOR_HEX[view.activeColor] || '#fff' : '#9ab3a6';
-  const colorText = hasColor
-    ? `Cor: ${COLOR_LABELS_PT[view.activeColor] || view.activeColor}`
-    : 'Cor: ...';
+  const colorName = hasColor ? COLOR_LABELS_PT[view.activeColor] || view.activeColor : '...';
+  const colorText = isNarrow ? colorName : `Cor: ${colorName}`;
   dot.style.background = colorHex;
   if (label.textContent !== colorText) {
     label.textContent = colorText;
@@ -8643,7 +8698,9 @@ function syncStatusPills(view) {
   // Pending draw penalty chip
   if (view.pendingDraw > 0) {
     const penChip = ensureChip('hud-penalty', 'status-chip penalty-chip');
-    const penText = `⚠ Compra acumulada: +${view.pendingDraw}`;
+    const penText = isNarrow
+      ? `⚠ +${view.pendingDraw} cartas`
+      : `⚠ Compra acumulada: +${view.pendingDraw}`;
     if (penChip.textContent !== penText) penChip.textContent = penText;
   } else {
     removeChip('hud-penalty');
@@ -8657,9 +8714,8 @@ function syncStatusPills(view) {
       `status-chip bomb-chip${isCrit ? ' is-critical' : ''}`
     );
     bombChip.classList.toggle('is-critical', isCrit);
-    const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 480;
     const bombHtml = isNarrow
-      ? `Bomba +6: <strong>${view.bomb.count}</strong> • 7/8/9 ${COLOR_LABELS_PT[view.activeColor]} / Curinga`
+      ? `Bomba +6: <strong>${view.bomb.count}</strong> • 7/8/9 ${COLOR_LABELS_PT[view.activeColor]}/Curinga`
       : `Bomba +6: <strong>${view.bomb.count}</strong> • Desarme: 7/8/9 ${COLOR_LABELS_PT[view.activeColor]} ou Curinga`;
     if (bombChip.innerHTML !== bombHtml) {
       bombChip.innerHTML = bombHtml;
@@ -8676,7 +8732,9 @@ function syncStatusPills(view) {
   // Color Lock chip
   if (view.colorLock && view.colorLock.turnsRemaining > 0) {
     const lockChip = ensureChip('hud-lock', 'status-chip lock-chip');
-    const lockText = `Trancado: ${COLOR_LABELS_PT[view.colorLock.color]} (${view.colorLock.turnsRemaining} turno(s))`;
+    const lockText = isNarrow
+      ? `Trancado: ${COLOR_LABELS_PT[view.colorLock.color]} (${view.colorLock.turnsRemaining}t)`
+      : `Trancado: ${COLOR_LABELS_PT[view.colorLock.color]} (${view.colorLock.turnsRemaining} turno(s))`;
     if (lockChip.textContent !== lockText) lockChip.textContent = lockText;
   } else {
     removeChip('hud-lock');
@@ -8945,14 +9003,23 @@ function describeComboEffect(cards) {
 
 function syncSelectionTray(view, isStaged, comboPartnerIds) {
   if (!els.selectionTray) return;
+  const playerZone = els.selectionTray.parentElement;
+  const setTrayHidden = () => {
+    els.selectionTray.className = 'selection-tray is-hidden';
+    if (els.selectionTray.dataset.rendered) {
+      els.selectionTray.dataset.rendered = '';
+      els.selectionTray.innerHTML = '';
+    }
+    if (playerZone) playerZone.classList.remove('has-selection');
+  };
+
   if (
     isStaged ||
     appState.isAnimating ||
     appState.isDealing ||
     appState.overlayModal
   ) {
-    els.selectionTray.className = 'selection-tray is-hidden';
-    els.selectionTray.innerHTML = '';
+    setTrayHidden();
     return;
   }
 
@@ -8962,8 +9029,7 @@ function syncSelectionTray(view, isStaged, comboPartnerIds) {
       .filter(Boolean);
 
     if (selectedCards.length === 0) {
-      els.selectionTray.className = 'selection-tray is-hidden';
-      els.selectionTray.innerHTML = '';
+      setTrayHidden();
       return;
     }
 
@@ -9014,6 +9080,7 @@ function syncSelectionTray(view, isStaged, comboPartnerIds) {
     `;
 
     els.selectionTray.className = `selection-tray${isCombo ? ' is-combo-ready' : ''}`;
+    if (playerZone) playerZone.classList.add('has-selection');
     if (els.selectionTray.dataset.rendered !== html) {
       els.selectionTray.dataset.rendered = html;
       els.selectionTray.innerHTML = html;
@@ -9038,6 +9105,7 @@ function syncSelectionTray(view, isStaged, comboPartnerIds) {
         </div>
       `;
       els.selectionTray.className = 'selection-tray is-info-only';
+      if (playerZone) playerZone.classList.add('has-selection');
       if (els.selectionTray.dataset.rendered !== html) {
         els.selectionTray.dataset.rendered = html;
         els.selectionTray.innerHTML = html;
@@ -9046,11 +9114,7 @@ function syncSelectionTray(view, isStaged, comboPartnerIds) {
     }
   }
 
-  els.selectionTray.className = 'selection-tray is-hidden';
-  if (els.selectionTray.dataset.rendered) {
-    els.selectionTray.dataset.rendered = '';
-    els.selectionTray.innerHTML = '';
-  }
+  setTrayHidden();
 }
 
 function syncHandFan(

@@ -247,10 +247,11 @@ function cancelAllAsyncWork({ bumpSession = true, clearToasts = true } = {}) {
 function showToast(text, variant = '', baseLifetimeMs = 1900) {
   if (!els.fxLayer || !text) return;
 
-  // Keep at most 2 stacked toasts visible so simultaneous events never clobber each other
+  const isCompact = typeof window !== 'undefined' && window.innerWidth <= 820;
+  const maxVisible = isCompact ? 1 : 2;
   const existing = els.fxLayer.querySelectorAll('.fx-toast:not(.is-exiting)');
-  if (existing.length >= 2) {
-    const oldest = existing[0];
+  for (let i = 0; i <= existing.length - maxVisible; i++) {
+    const oldest = existing[i];
     oldest.classList.add('is-exiting');
     trackToastTimeout(() => {
       if (oldest.parentNode) oldest.parentNode.removeChild(oldest);
@@ -262,7 +263,8 @@ function showToast(text, variant = '', baseLifetimeMs = 1900) {
   toast.textContent = text;
   els.fxLayer.appendChild(toast);
 
-  const lifetime = Math.max(450, scaleAnimDuration(baseLifetimeMs));
+  const scaled = scaleAnimDuration(baseLifetimeMs);
+  const lifetime = Math.max(450, isCompact ? Math.min(scaled, 1450) : scaled);
   trackToastTimeout(() => {
     toast.classList.add('is-exiting');
     trackToastTimeout(() => {
@@ -657,11 +659,11 @@ function syncStatusPills(view) {
     dot = colorChip.querySelector('.color-dot');
     label = colorChip.querySelector('.color-label');
   }
+  const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 480;
   const hasColor = Boolean(view.activeColor);
   const colorHex = hasColor ? COLOR_HEX[view.activeColor] || '#fff' : '#9ab3a6';
-  const colorText = hasColor
-    ? `Cor: ${COLOR_LABELS_PT[view.activeColor] || view.activeColor}`
-    : 'Cor: ...';
+  const colorName = hasColor ? COLOR_LABELS_PT[view.activeColor] || view.activeColor : '...';
+  const colorText = isNarrow ? colorName : `Cor: ${colorName}`;
   dot.style.background = colorHex;
   if (label.textContent !== colorText) {
     label.textContent = colorText;
@@ -674,7 +676,9 @@ function syncStatusPills(view) {
   // Pending draw penalty chip
   if (view.pendingDraw > 0) {
     const penChip = ensureChip('hud-penalty', 'status-chip penalty-chip');
-    const penText = `⚠ Compra acumulada: +${view.pendingDraw}`;
+    const penText = isNarrow
+      ? `⚠ +${view.pendingDraw} cartas`
+      : `⚠ Compra acumulada: +${view.pendingDraw}`;
     if (penChip.textContent !== penText) penChip.textContent = penText;
   } else {
     removeChip('hud-penalty');
@@ -688,9 +692,8 @@ function syncStatusPills(view) {
       `status-chip bomb-chip${isCrit ? ' is-critical' : ''}`
     );
     bombChip.classList.toggle('is-critical', isCrit);
-    const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 480;
     const bombHtml = isNarrow
-      ? `Bomba +6: <strong>${view.bomb.count}</strong> • 7/8/9 ${COLOR_LABELS_PT[view.activeColor]} / Curinga`
+      ? `Bomba +6: <strong>${view.bomb.count}</strong> • 7/8/9 ${COLOR_LABELS_PT[view.activeColor]}/Curinga`
       : `Bomba +6: <strong>${view.bomb.count}</strong> • Desarme: 7/8/9 ${COLOR_LABELS_PT[view.activeColor]} ou Curinga`;
     if (bombChip.innerHTML !== bombHtml) {
       bombChip.innerHTML = bombHtml;
@@ -707,7 +710,9 @@ function syncStatusPills(view) {
   // Color Lock chip
   if (view.colorLock && view.colorLock.turnsRemaining > 0) {
     const lockChip = ensureChip('hud-lock', 'status-chip lock-chip');
-    const lockText = `Trancado: ${COLOR_LABELS_PT[view.colorLock.color]} (${view.colorLock.turnsRemaining} turno(s))`;
+    const lockText = isNarrow
+      ? `Trancado: ${COLOR_LABELS_PT[view.colorLock.color]} (${view.colorLock.turnsRemaining}t)`
+      : `Trancado: ${COLOR_LABELS_PT[view.colorLock.color]} (${view.colorLock.turnsRemaining} turno(s))`;
     if (lockChip.textContent !== lockText) lockChip.textContent = lockText;
   } else {
     removeChip('hud-lock');
@@ -976,14 +981,23 @@ function describeComboEffect(cards) {
 
 function syncSelectionTray(view, isStaged, comboPartnerIds) {
   if (!els.selectionTray) return;
+  const playerZone = els.selectionTray.parentElement;
+  const setTrayHidden = () => {
+    els.selectionTray.className = 'selection-tray is-hidden';
+    if (els.selectionTray.dataset.rendered) {
+      els.selectionTray.dataset.rendered = '';
+      els.selectionTray.innerHTML = '';
+    }
+    if (playerZone) playerZone.classList.remove('has-selection');
+  };
+
   if (
     isStaged ||
     appState.isAnimating ||
     appState.isDealing ||
     appState.overlayModal
   ) {
-    els.selectionTray.className = 'selection-tray is-hidden';
-    els.selectionTray.innerHTML = '';
+    setTrayHidden();
     return;
   }
 
@@ -993,8 +1007,7 @@ function syncSelectionTray(view, isStaged, comboPartnerIds) {
       .filter(Boolean);
 
     if (selectedCards.length === 0) {
-      els.selectionTray.className = 'selection-tray is-hidden';
-      els.selectionTray.innerHTML = '';
+      setTrayHidden();
       return;
     }
 
@@ -1045,6 +1058,7 @@ function syncSelectionTray(view, isStaged, comboPartnerIds) {
     `;
 
     els.selectionTray.className = `selection-tray${isCombo ? ' is-combo-ready' : ''}`;
+    if (playerZone) playerZone.classList.add('has-selection');
     if (els.selectionTray.dataset.rendered !== html) {
       els.selectionTray.dataset.rendered = html;
       els.selectionTray.innerHTML = html;
@@ -1069,6 +1083,7 @@ function syncSelectionTray(view, isStaged, comboPartnerIds) {
         </div>
       `;
       els.selectionTray.className = 'selection-tray is-info-only';
+      if (playerZone) playerZone.classList.add('has-selection');
       if (els.selectionTray.dataset.rendered !== html) {
         els.selectionTray.dataset.rendered = html;
         els.selectionTray.innerHTML = html;
@@ -1077,11 +1092,7 @@ function syncSelectionTray(view, isStaged, comboPartnerIds) {
     }
   }
 
-  els.selectionTray.className = 'selection-tray is-hidden';
-  if (els.selectionTray.dataset.rendered) {
-    els.selectionTray.dataset.rendered = '';
-    els.selectionTray.innerHTML = '';
-  }
+  setTrayHidden();
 }
 
 function syncHandFan(
