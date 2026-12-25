@@ -110,6 +110,17 @@ class SoundEngine {
     this._tone(320, 0.07, { type: 'triangle', volume: 0.08, slideTo: 180 });
   }
 
+  comboPlay(stepIndex = 0, total = 2) {
+    const idx = Math.max(0, Math.min(Number(stepIndex) || 0, 8));
+    const scale = [392, 494, 587, 740, 880, 988, 1175, 1319, 1480];
+    const freq = scale[idx] || 587;
+    this._noise(0.05, { volume: 0.11, filterFreq: 1850 + idx * 140, filterType: 'highpass' });
+    this._tone(freq, 0.09, { type: 'triangle', volume: 0.1, slideTo: freq * 1.12 });
+    if (idx === total - 1 && total >= 2) {
+      this._tone(freq * 1.25, 0.16, { type: 'sine', volume: 0.11, delay: 0.05 });
+    }
+  }
+
   drawCard(stepIndex = 0) {
     const step = Math.max(0, Math.min(Number(stepIndex) || 0, 12));
     this._noise(0.055, {

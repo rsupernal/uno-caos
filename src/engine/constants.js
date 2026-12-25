@@ -295,10 +295,22 @@ export const CARD_GUIDE_META = [
   },
 ];
 
+export const COMBOABLE_TYPES = [
+  'number',
+  'skip',
+  'reverse',
+  'draw2',
+  'wild',
+  'wild4',
+  'bomb',
+  'storm',
+];
+
 export const DEFAULT_CONFIG = {
   botCount: 1,
   difficulty: 'medium',
   mode: 'single',
   stacking: true,
+  combos: true,
   enabledSpecials: { ...DEFAULT_ENABLED_SPECIALS },
 };

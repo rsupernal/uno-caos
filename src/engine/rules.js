@@ -1,7 +1,11 @@
-import { ACTIVE_SPECIAL_TYPES, CARD_POINTS } from './constants.js';
+import { ACTIVE_SPECIAL_TYPES, CARD_POINTS, COMBOABLE_TYPES } from './constants.js';
 
 export function isActiveSpecialType(type) {
   return ACTIVE_SPECIAL_TYPES.includes(type);
+}
+
+export function isComboableType(type) {
+  return COMBOABLE_TYPES.includes(type);
 }
 
 export function isBombDefuseCard(card, activeColor) {
@@ -70,6 +74,63 @@ export function canPlayCard(card, state) {
     return true;
   }
   return false;
+}
+
+export function canComboCards(firstCard, nextCard, state) {
+  if (!firstCard || !nextCard || !state) return false;
+  if (state.config && state.config.combos === false) return false;
+  if (firstCard.id === nextCard.id) return false;
+  if (!isComboableType(firstCard.type)) return false;
+  if (firstCard.type !== nextCard.type) return false;
+
+  if (firstCard.type === 'number' && firstCard.value !== nextCard.value) {
+    return false;
+  }
+
+  if (state.pendingDraw > 0) {
+    if (!state.config?.stacking) return false;
+    if (firstCard.type !== 'draw2' && firstCard.type !== 'wild4') {
+      return false;
+    }
+  }
+
+  if (
+    state.colorLock &&
+    state.colorLock.turnsRemaining > 0 &&
+    !nextCard.isWild &&
+    nextCard.color !== state.colorLock.color
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+export function canPlayCombo(cards, state) {
+  if (!Array.isArray(cards) || cards.length === 0 || !state) return false;
+  if (cards.length === 1) {
+    return canPlayCard(cards[0], state);
+  }
+  if (state.config && state.config.combos === false) return false;
+
+  const seen = new Set();
+  for (const c of cards) {
+    if (!c || !c.id || seen.has(c.id)) return false;
+    seen.add(c.id);
+  }
+
+  if (!canPlayCard(cards[0], state)) return false;
+  for (let i = 1; i < cards.length; i++) {
+    if (!canComboCards(cards[0], cards[i], state)) return false;
+  }
+  return true;
+}
+
+export function getComboPartners(firstCard, hand, state) {
+  if (!firstCard || !Array.isArray(hand) || !state) return [];
+  if (state.config && state.config.combos === false) return [];
+  if (!canPlayCard(firstCard, state)) return [];
+  return hand.filter((c) => canComboCards(firstCard, c, state));
 }
 
 export function getPlayableCards(hand, state) {

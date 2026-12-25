@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>UNO Caos — Jogo de Cartas contra Robôs</title>
   <meta
     name="description"
@@ -90,6 +90,10 @@ button:focus-visible {
   height: 100vh;
   height: 100dvh;
   width: 100%;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
   background:
     radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.08) 0%, transparent 48%),
     repeating-linear-gradient(
@@ -725,16 +729,17 @@ button:focus-visible {
 }
 
 .action-banner {
-  padding: 6px 16px;
-  border-radius: 999px;
-  background: rgba(5, 22, 15, 0.76);
+  padding: 7px 16px;
+  border-radius: 16px;
+  background: rgba(5, 22, 15, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  font-size: 0.82rem;
+  font-size: 0.83rem;
   font-weight: 700;
+  line-height: 1.35;
   color: #f3f8f4;
   text-align: center;
-  max-width: min(92vw, 520px);
-  min-height: 30px;
+  max-width: min(94vw, 540px);
+  min-height: 32px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
@@ -745,7 +750,7 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
   min-width: 0;
 }
@@ -755,8 +760,109 @@ button:focus-visible {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   min-height: 36px;
+  max-width: 100%;
+}
+
+/* ---------- Interactive Selection & Combo Tray ---------- */
+.selection-tray {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: min(100%, 560px);
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: rgba(7, 29, 20, 0.92);
+  border: 1.5px solid rgba(245, 197, 66, 0.58);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  animation: fadeIn 0.16s ease;
+}
+
+.selection-tray.is-hidden {
+  display: none;
+}
+
+.selection-tray.is-info-only {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.selection-tray.is-combo-ready {
+  border-color: #5ef08e;
+  box-shadow: 0 0 0 2px rgba(94, 240, 142, 0.2), 0 10px 26px rgba(0, 0, 0, 0.46);
+}
+
+.selection-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.selection-title {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.selection-title .combo-pill {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2ecc66, #16853c);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  vertical-align: middle;
+}
+
+.selection-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+
+.selection-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.selection-actions .btn-action {
+  padding: 7px 13px;
+  font-size: 0.8rem;
+  min-height: 36px;
+}
+
+.selection-actions .btn-combo-add {
+  border-color: #4ef08d;
+  color: #c9ffda;
+}
+
+.btn-tray-clear {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.btn-tray-clear:hover {
+  background: rgba(255, 255, 255, 0.22);
 }
 
 .turn-badge {
@@ -786,6 +892,7 @@ button:focus-visible {
   justify-content: center;
   gap: 6px;
   padding: 8px 16px;
+  min-height: 38px;
   border-radius: 999px;
   font-size: 0.83rem;
   font-weight: 800;
@@ -817,6 +924,12 @@ button:focus-visible {
   border: 2px solid #fff7cf;
 }
 
+.btn-action.emerald {
+  background: linear-gradient(180deg, #32d96c, #178f40);
+  color: #fff;
+  border: 2px solid #c9ffda;
+}
+
 .btn-action.secondary {
   background: rgba(16, 46, 35, 0.92);
   border: 1.5px solid rgba(255, 255, 255, 0.34);
@@ -826,7 +939,10 @@ button:focus-visible {
   width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 28px 16px 10px;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  scroll-padding-inline: 24px;
+  padding: 34px 16px 10px;
   display: flex;
   justify-content: center;
   scrollbar-width: thin;
@@ -853,6 +969,7 @@ button:focus-visible {
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease, opacity 0.22s ease, margin 0.22s ease;
   transform-origin: bottom center;
   flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .hand-card-btn:first-child {
@@ -878,8 +995,19 @@ button:focus-visible {
 }
 
 .hand-card-btn.is-dimmed {
-  filter: brightness(0.62) saturate(0.75);
-  cursor: not-allowed;
+  filter: brightness(0.66) saturate(0.78);
+  cursor: pointer;
+}
+
+.hand-card-btn.is-inspected {
+  transform: translateY(-12px) scale(1.03);
+  margin-right: 12px;
+  z-index: 24;
+  filter: brightness(0.92) saturate(0.95);
+}
+
+.hand-card-btn.is-inspected .uno-card {
+  box-shadow: 0 0 0 2.5px rgba(255, 255, 255, 0.8), 0 10px 22px rgba(0, 0, 0, 0.44);
 }
 
 .hand-card-btn.is-flight-hidden {
@@ -896,21 +1024,63 @@ button:focus-visible {
   box-shadow: 0 0 0 3px #ffe066, 0 0 18px rgba(255, 224, 102, 0.72), 0 12px 24px rgba(0, 0, 0, 0.45);
 }
 
+.hand-card-btn.is-combo-partner {
+  transform: translateY(-10px) scale(1.02);
+  z-index: 22;
+  filter: none;
+}
+
+.hand-card-btn.is-combo-partner .uno-card {
+  box-shadow: 0 0 0 3px #4ef08d, 0 0 16px rgba(78, 240, 141, 0.6), 0 10px 22px rgba(0, 0, 0, 0.45);
+}
+
 .hand-card-btn.is-selected {
-  transform: translateY(-18px) scale(1.05);
-  z-index: 20;
+  transform: translateY(-20px) scale(1.06);
+  margin-right: 16px;
+  z-index: 35;
+  filter: none;
 }
 
 .hand-card-btn.is-selected .uno-card {
-  box-shadow: 0 0 0 3.5px var(--uno-yellow), 0 12px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 3.5px var(--uno-yellow), 0 0 20px rgba(245, 197, 66, 0.65), 0 14px 26px rgba(0, 0, 0, 0.52);
+}
+
+.combo-order-badge,
+.combo-partner-badge {
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 900;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.48);
+  z-index: 40;
+  pointer-events: none;
+}
+
+.combo-order-badge {
+  background: linear-gradient(135deg, #ffd147, #e58e00);
+  color: #1c1300;
+}
+
+.combo-partner-badge {
+  background: linear-gradient(135deg, #32d96c, #138038);
+  color: #fff;
 }
 
 .hand-fan.is-dense .hand-card-btn {
-  margin-left: -38px;
+  margin-left: -36px;
 }
 
 .hand-fan.is-very-dense .hand-card-btn {
-  margin-left: -50px;
+  margin-left: -46px;
 }
 
 /* ---------- UNO Cards ---------- */
@@ -1305,11 +1475,13 @@ button:focus-visible {
   pointer-events: none;
   z-index: 60;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  justify-content: center;
   gap: 8px;
-  padding-top: 66px;
+  padding: 12px 16px 0;
 }
 
 .fx-toast {
@@ -1347,6 +1519,13 @@ button:focus-visible {
   color: #ffd966;
 }
 
+.fx-toast.is-combo {
+  background: linear-gradient(135deg, #2ecc66, #137a37);
+  color: #fffef0;
+  border-color: #ffe28a;
+  font-size: 1.12rem;
+}
+
 /* ---------- Modals ---------- */
 .modal-backdrop {
   position: fixed;
@@ -1355,8 +1534,12 @@ button:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
-  background: rgba(3, 15, 11, 0.72);
+  padding:
+    max(12px, env(safe-area-inset-top, 0px))
+    max(12px, env(safe-area-inset-right, 0px))
+    max(12px, env(safe-area-inset-bottom, 0px))
+    max(12px, env(safe-area-inset-left, 0px));
+  background: rgba(3, 15, 11, 0.74);
   backdrop-filter: blur(5px);
   opacity: 1;
   visibility: visible;
@@ -1373,6 +1556,7 @@ button:focus-visible {
 .modal-card {
   width: min(100%, 660px);
   max-height: min(92vh, 860px);
+  max-height: min(92dvh, 860px);
   display: flex;
   flex-direction: column;
   border-radius: 22px;
@@ -1404,52 +1588,60 @@ button:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 18px 22px 14px;
+  padding: 16px 20px 13px;
   border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
 }
 
 .modal-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.32rem;
+  font-size: 1.25rem;
   font-weight: 900;
   letter-spacing: 0.01em;
+  line-height: 1.2;
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .modal-close {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.12);
   color: #fff;
-  font-size: 1.15rem;
+  font-size: 1.2rem;
   font-weight: 800;
+  flex-shrink: 0;
 }
 
 .modal-close:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.24);
 }
 
 .modal-body {
-  padding: 18px 22px;
+  padding: 16px 20px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-height: 0;
 }
 
 .modal-footer {
-  padding: 14px 22px 18px;
+  padding: 12px 20px 16px;
   border-top: 1px solid var(--border-subtle);
   display: flex;
   justify-content: flex-end;
   gap: 10px;
   flex-wrap: wrap;
+  flex-shrink: 0;
 }
 
 /* Pre-match Setup Controls */
@@ -1465,10 +1657,10 @@ button:focus-visible {
 }
 
 .setup-hero p {
-  margin: 4px 0 0;
+  margin: 5px 0 0;
   font-size: 0.85rem;
   color: var(--text-muted);
-  line-height: 1.38;
+  line-height: 1.42;
 }
 
 .setup-hero-cards {
@@ -1490,13 +1682,16 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
 .field-label {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.82rem;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.8rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -1505,12 +1700,13 @@ button:focus-visible {
 
 .seg-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 8px;
 }
 
 .seg-btn {
   padding: 10px 10px;
+  min-height: 48px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.07);
   border: 1.5px solid rgba(255, 255, 255, 0.16);
@@ -1532,13 +1728,15 @@ button:focus-visible {
   display: block;
   font-size: 0.9rem;
   color: #fff;
+  line-height: 1.25;
 }
 
 .seg-btn span {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
-  margin-top: 2px;
+  margin-top: 3px;
+  line-height: 1.32;
 }
 
 .preset-row {
@@ -1548,12 +1746,16 @@ button:focus-visible {
 }
 
 .mini-btn {
-  padding: 5px 11px;
+  padding: 6px 12px;
+  min-height: 32px;
   border-radius: 999px;
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  text-transform: none;
+  letter-spacing: 0;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
 }
 
 .mini-btn:hover {
@@ -1563,15 +1765,16 @@ button:focus-visible {
 
 .specials-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 8px;
 }
 
 .toggle-chip {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
-  padding: 9px 11px;
+  padding: 10px 12px;
+  min-height: 46px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.06);
   border: 1.5px solid rgba(255, 255, 255, 0.13);
@@ -1585,8 +1788,9 @@ button:focus-visible {
 }
 
 .toggle-box {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
   border-radius: 6px;
   border: 2px solid rgba(255, 255, 255, 0.45);
   display: grid;
@@ -1604,21 +1808,24 @@ button:focus-visible {
 
 .toggle-info {
   min-width: 0;
+  flex: 1;
 }
 
 .toggle-info strong {
   display: block;
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   color: #fff;
+  line-height: 1.3;
 }
 
 .toggle-info small {
   display: block;
-  font-size: 0.7rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.38;
+  margin-top: 2px;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 /* Color Picker Quadrants */
@@ -1629,7 +1836,7 @@ button:focus-visible {
 }
 
 .color-quad {
-  height: 88px;
+  height: 84px;
   border-radius: 16px;
   border: 3px solid #fff;
   font-family: var(--font-display);
@@ -1686,7 +1893,8 @@ button:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 14px;
+  padding: 8px 14px;
+  min-height: 38px;
   border-radius: 999px;
   border: 2px solid rgba(255, 255, 255, 0.3);
   background: rgba(255, 255, 255, 0.08);
@@ -1713,16 +1921,18 @@ button:focus-visible {
   border-bottom: 1px solid var(--border-subtle);
   padding-bottom: 10px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   flex-shrink: 0;
   align-items: center;
 }
 
 .tab-btn {
-  padding: 7px 14px;
+  padding: 8px 14px;
+  min-height: 36px;
   border-radius: 999px;
   font-size: 0.82rem;
   font-weight: 800;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -1740,6 +1950,7 @@ button:focus-visible {
 
 .guide-item {
   display: flex;
+  align-items: flex-start;
   gap: 14px;
   padding: 12px;
   border-radius: 14px;
@@ -1747,24 +1958,62 @@ button:focus-visible {
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
+.guide-item-copy {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: break-word;
+}
+
 .guide-item-copy h4 {
   margin: 0;
-  font-size: 0.96rem;
+  font-size: 0.98rem;
   color: #fff;
+  line-height: 1.25;
 }
 
 .guide-meta {
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   color: var(--uno-yellow);
   font-weight: 700;
-  margin: 2px 0 6px;
+  margin: 3px 0 6px;
+  line-height: 1.3;
 }
 
 .guide-item-copy p {
   margin: 0;
-  font-size: 0.79rem;
-  line-height: 1.42;
+  font-size: 0.84rem;
+  line-height: 1.48;
   color: var(--text-muted);
+}
+
+.rules-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 0.88rem;
+  line-height: 1.52;
+  color: var(--text-muted);
+}
+
+.rules-prose strong {
+  color: #fff;
+}
+
+.rules-prose code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffe28a;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.16);
 }
 
 .rules-table {
@@ -1778,11 +2027,17 @@ button:focus-visible {
   padding: 9px 10px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   text-align: left;
+  white-space: nowrap;
+}
+
+.rules-table td:first-child {
+  white-space: normal;
+  min-width: 110px;
 }
 
 .rules-table th {
   color: var(--uno-yellow);
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -1795,7 +2050,7 @@ button:focus-visible {
 }
 
 .kpi-box {
-  padding: 12px;
+  padding: 12px 10px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -1805,14 +2060,15 @@ button:focus-visible {
 .kpi-box strong {
   display: block;
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   color: var(--uno-yellow);
 }
 
 .kpi-box span {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   font-weight: 700;
+  line-height: 1.25;
 }
 
 .score-bar-track {
@@ -1922,11 +2178,11 @@ button:focus-visible {
   to { opacity: 1; }
 }
 
-/* ---------- Responsive ---------- */
+/* ---------- Responsive (Tablet & Mobile) ---------- */
 @media (max-width: 820px) {
   :root {
-    --card-w: 74px;
-    --card-h: 110px;
+    --card-w: 76px;
+    --card-h: 112px;
     --card-radius: 10px;
   }
 
@@ -1946,7 +2202,7 @@ button:focus-visible {
   }
 
   .brand-title {
-    font-size: 0.98rem;
+    font-size: 1rem;
   }
 
   .brand-sub {
@@ -1954,29 +2210,36 @@ button:focus-visible {
   }
 
   .btn-pill {
-    padding: 7px 9px;
+    padding: 8px 10px;
+    min-width: 38px;
+    min-height: 38px;
+    justify-content: center;
     font-size: 0.74rem;
+  }
+
+  .btn-pill svg {
+    width: 17px;
+    height: 17px;
   }
 
   .btn-pill .btn-label {
     display: none;
   }
 
+  /* Single compact opponent strip at the top for 1v1, 3p, and 4p */
   .table-stage {
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto 1fr auto;
     grid-template-areas:
-      'opp-top opp-top'
-      'opp-left opp-right'
-      'center center'
-      'player player';
+      'opp-left opp-top opp-right'
+      'center center center'
+      'player player player';
     padding: 0 8px 6px;
     gap: 6px;
   }
 
   .table-stage.mode-1v1 {
     grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr auto;
     grid-template-areas:
       'opp-top'
       'center'
@@ -1984,69 +2247,193 @@ button:focus-visible {
   }
 
   .table-stage.mode-3p {
-    grid-template-rows: auto 1fr auto;
+    grid-template-columns: 1fr 1fr;
     grid-template-areas:
       'opp-left opp-right'
       'center center'
       'player player';
   }
 
+  .opp-slot-top,
+  .opp-slot-left,
+  .opp-slot-right {
+    justify-content: center;
+    min-width: 0;
+  }
+
   .opponent-pod {
     min-width: 0;
-    padding: 7px 10px;
+    padding: 7px 9px;
     border-radius: 14px;
     width: 100%;
-    max-width: 180px;
+    max-width: 220px;
+    gap: 5px;
+  }
+
+  .table-stage.mode-3p .opponent-pod,
+  .table-stage.mode-4p .opponent-pod {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 6px 8px;
+    gap: 4px;
+    max-width: none;
+  }
+
+  .table-stage.mode-3p .opp-header,
+  .table-stage.mode-4p .opp-header {
+    justify-content: flex-start;
+    gap: 6px;
+    min-width: 0;
+    width: auto;
+  }
+
+  .table-stage.mode-3p .opp-avatar,
+  .table-stage.mode-4p .opp-avatar {
+    width: 24px;
+    height: 24px;
+    font-size: 0.68rem;
+  }
+
+  .table-stage.mode-3p .opp-meta,
+  .table-stage.mode-4p .opp-meta {
+    min-width: 0;
+  }
+
+  .table-stage.mode-3p .opp-name,
+  .table-stage.mode-4p .opp-name {
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  .table-stage.mode-3p .opp-sub,
+  .table-stage.mode-4p .opp-sub {
+    font-size: 0.66rem;
+    white-space: nowrap;
+  }
+
+  .table-stage.mode-3p .opp-fan,
+  .table-stage.mode-4p .opp-fan {
+    height: auto;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  .table-stage.mode-3p .opp-fan-cards,
+  .table-stage.mode-4p .opp-fan-cards {
+    display: none;
+  }
+
+  .table-stage.mode-3p .opp-count-badge,
+  .table-stage.mode-4p .opp-count-badge {
+    margin-left: 0;
+    padding: 3px 7px;
+    font-size: 0.76rem;
+  }
+
+  .table-stage.mode-4p .opp-avatar {
+    display: none;
   }
 
   .opp-fan {
-    height: 38px;
+    height: 36px;
   }
 
   .opp-back-mini {
     width: 24px;
-    height: 36px;
+    height: 35px;
     margin-left: -14px;
+  }
+
+  .center-arena {
+    gap: 7px;
+  }
+
+  .status-pills {
+    gap: 6px;
+    min-height: 28px;
+  }
+
+  .status-chip {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.74rem;
+    line-height: 1.25;
+    text-align: center;
   }
 
   .pile-arena {
     gap: 16px;
-    padding: 14px 36px;
+    padding: 12px 34px;
   }
 
   .direction-ring {
     padding: 0 4px;
   }
 
+  .action-banner {
+    padding: 6px 12px;
+    font-size: 0.79rem;
+    border-radius: 14px;
+    max-width: 100%;
+  }
+
+  .selection-tray {
+    padding: 7px 10px;
+    gap: 8px;
+    border-radius: 14px;
+  }
+
+  .selection-title {
+    font-size: 0.82rem;
+  }
+
+  .selection-sub {
+    font-size: 0.74rem;
+  }
+
+  .selection-actions .btn-combo-add {
+    border-color: #4ef08d;
+    color: #c9ffda;
+  }
+
+  /* Generous touch target widths in mobile hand (scrolls smoothly horizontally) */
   .hand-scroll {
     justify-content: flex-start;
-    padding: 24px 12px 6px;
+    padding: 30px 12px 8px;
   }
 
   .hand-fan {
-    padding: 0 8px;
+    padding: 0 10px;
     margin: 0 auto;
   }
 
   .hand-card-btn {
-    margin-left: -22px;
+    margin-left: -14px;
   }
 
   .hand-fan.is-dense .hand-card-btn {
-    margin-left: -30px;
+    margin-left: -20px;
   }
 
   .hand-fan.is-very-dense .hand-card-btn {
-    margin-left: -38px;
+    margin-left: -26px;
+  }
+
+  .hand-card-btn.is-selected {
+    transform: translateY(-18px) scale(1.06);
+    margin-right: 14px;
   }
 
   .fx-toast-layer {
-    padding-top: 152px;
+    flex-direction: column;
+    align-items: center;
+    padding: 102px 12px 0;
   }
 
   .setup-hero {
     flex-direction: column;
     text-align: center;
+    gap: 10px;
   }
 
   .guide-list {
@@ -2054,35 +2441,26 @@ button:focus-visible {
   }
 }
 
-@media (max-width: 420px) {
-  .topbar-actions {
-    gap: 5px;
+@media (max-width: 560px) {
+  .seg-row-diff {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .fx-toast-layer {
-    padding-top: 148px;
+  .seg-row-bots,
+  .seg-row-mode {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .fx-toast {
-    font-size: 0.85rem;
-    padding: 6px 14px;
+  .specials-grid {
+    grid-template-columns: 1fr;
   }
 
-  .hand-scroll {
-    padding-left: 8px;
-    padding-right: 8px;
+  .modal-card {
+    border-radius: 18px;
   }
 
-  .hand-card-btn {
-    margin-left: -30px;
-  }
-
-  .hand-fan.is-dense .hand-card-btn {
-    margin-left: -40px;
-  }
-
-  .hand-fan.is-very-dense .hand-card-btn {
-    margin-left: -48px;
+  .modal-title {
+    font-size: 1.12rem;
   }
 
   .modal-body,
@@ -2090,6 +2468,122 @@ button:focus-visible {
   .modal-footer {
     padding-left: 14px;
     padding-right: 14px;
+  }
+
+  .modal-footer {
+    justify-content: stretch;
+  }
+
+  .modal-footer .btn-action {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+
+  .guide-item {
+    gap: 11px;
+    padding: 11px;
+  }
+
+  .guide-item .uno-card.is-sm {
+    --card-w: 58px;
+    --card-h: 86px;
+    --card-radius: 8px;
+    padding: 3px;
+  }
+}
+
+@media (max-width: 420px) {
+  :root {
+    --card-w: 70px;
+    --card-h: 104px;
+    --card-radius: 9px;
+  }
+
+  .topbar-actions {
+    gap: 5px;
+  }
+
+  .fx-toast-layer {
+    padding-top: 98px;
+  }
+
+  .fx-toast {
+    font-size: 0.86rem;
+    padding: 6px 14px;
+  }
+
+  .tabs-bar {
+    gap: 5px;
+  }
+
+  .tab-btn {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 7px 8px;
+    font-size: 0.75rem;
+  }
+
+  .seg-row-bots,
+  .seg-row-mode {
+    grid-template-columns: 1fr;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpi-box:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .selection-tray {
+    flex-wrap: wrap;
+  }
+
+  .selection-actions {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .selection-actions .btn-action {
+    flex: 1 1 auto;
+  }
+
+  .hand-scroll {
+    padding: 24px 10px 6px;
+  }
+
+  .hand-card-btn {
+    margin-left: -14px;
+  }
+
+  .hand-fan.is-dense .hand-card-btn {
+    margin-left: -19px;
+  }
+
+  .hand-fan.is-very-dense .hand-card-btn {
+    margin-left: -24px;
+  }
+}
+
+@media (max-height: 690px) and (max-width: 820px) {
+  :root {
+    --card-w: 66px;
+    --card-h: 98px;
+  }
+
+  .pile-arena {
+    padding: 8px 30px;
+  }
+
+  .hand-scroll {
+    padding-top: 20px;
+    padding-bottom: 4px;
+  }
+
+  .center-arena {
+    gap: 5px;
   }
 }
 
@@ -2198,6 +2692,7 @@ button:focus-visible {
 
       <section class="player-zone" aria-label="Sua mão">
         <div class="player-toolbar" id="player-toolbar"></div>
+        <div class="selection-tray is-hidden" id="selection-tray" aria-live="polite"></div>
         <div class="hand-scroll" id="hand-scroll">
           <div class="hand-fan" id="hand-fan"></div>
         </div>
@@ -2507,11 +3002,22 @@ const CARD_GUIDE_META = [
       'Empilha sobre +2 ou outro +4 quando o empilhamento estiver ativo. Também desarma a Bomba Relógio e pode ser devolvido por Escudo Refletor.',
   },
 ];
+const COMBOABLE_TYPES = [
+  'number',
+  'skip',
+  'reverse',
+  'draw2',
+  'wild',
+  'wild4',
+  'bomb',
+  'storm',
+];
 const DEFAULT_CONFIG = {
   botCount: 1,
   difficulty: 'medium',
   mode: 'single',
   stacking: true,
+  combos: true,
   enabledSpecials: { ...DEFAULT_ENABLED_SPECIALS },
 };
 
@@ -2625,6 +3131,9 @@ function drawCardFromState(state, rng = Math.random, onReshuffle = null) {
 function isActiveSpecialType(type) {
   return ACTIVE_SPECIAL_TYPES.includes(type);
 }
+function isComboableType(type) {
+  return COMBOABLE_TYPES.includes(type);
+}
 function isBombDefuseCard(card, activeColor) {
   if (!card) return false;
   if (card.isWild) return true;
@@ -2689,6 +3198,60 @@ function canPlayCard(card, state) {
   }
   return false;
 }
+function canComboCards(firstCard, nextCard, state) {
+  if (!firstCard || !nextCard || !state) return false;
+  if (state.config && state.config.combos === false) return false;
+  if (firstCard.id === nextCard.id) return false;
+  if (!isComboableType(firstCard.type)) return false;
+  if (firstCard.type !== nextCard.type) return false;
+
+  if (firstCard.type === 'number' && firstCard.value !== nextCard.value) {
+    return false;
+  }
+
+  if (state.pendingDraw > 0) {
+    if (!state.config?.stacking) return false;
+    if (firstCard.type !== 'draw2' && firstCard.type !== 'wild4') {
+      return false;
+    }
+  }
+
+  if (
+    state.colorLock &&
+    state.colorLock.turnsRemaining > 0 &&
+    !nextCard.isWild &&
+    nextCard.color !== state.colorLock.color
+  ) {
+    return false;
+  }
+
+  return true;
+}
+function canPlayCombo(cards, state) {
+  if (!Array.isArray(cards) || cards.length === 0 || !state) return false;
+  if (cards.length === 1) {
+    return canPlayCard(cards[0], state);
+  }
+  if (state.config && state.config.combos === false) return false;
+
+  const seen = new Set();
+  for (const c of cards) {
+    if (!c || !c.id || seen.has(c.id)) return false;
+    seen.add(c.id);
+  }
+
+  if (!canPlayCard(cards[0], state)) return false;
+  for (let i = 1; i < cards.length; i++) {
+    if (!canComboCards(cards[0], cards[i], state)) return false;
+  }
+  return true;
+}
+function getComboPartners(firstCard, hand, state) {
+  if (!firstCard || !Array.isArray(hand) || !state) return [];
+  if (state.config && state.config.combos === false) return [];
+  if (!canPlayCard(firstCard, state)) return [];
+  return hand.filter((c) => canComboCards(firstCard, c, state));
+}
 function getPlayableCards(hand, state) {
   return hand.filter((card) => canPlayCard(card, state));
 }
@@ -2717,11 +3280,15 @@ function normalizeConfig(config = {}) {
     typeof config.stacking === 'boolean'
       ? config.stacking
       : DEFAULT_CONFIG.stacking;
+  const combos =
+    typeof config.combos === 'boolean'
+      ? config.combos
+      : DEFAULT_CONFIG.combos;
   const enabledSpecials = {
     ...DEFAULT_ENABLED_SPECIALS,
     ...(config.enabledSpecials || {}),
   };
-  return { botCount, difficulty, mode, stacking, enabledSpecials };
+  return { botCount, difficulty, mode, stacking, combos, enabledSpecials };
 }
 class GameEngine {
   constructor(config = {}, rng = Math.random) {
@@ -2937,6 +3504,45 @@ class GameEngine {
     }
     if (this.state.phase !== 'AWAITING_TURN') return false;
     return canPlayCard(card, this._getRuleContext());
+  }
+
+  canPlayerPlayCombo(playerIndex, cardIds) {
+    if (!Array.isArray(cardIds) || cardIds.length === 0) return false;
+    if (cardIds.length === 1) return this.canPlayerPlayCard(playerIndex, cardIds[0]);
+    if (!this.config.combos) return false;
+    const player = this.players[playerIndex];
+    if (!player || this.state.currentPlayerIndex !== playerIndex) return false;
+    if (
+      this.state.phase !== 'AWAITING_TURN' &&
+      this.state.phase !== 'AWAITING_DRAWN_DECISION'
+    ) {
+      return false;
+    }
+    if (
+      this.state.phase === 'AWAITING_DRAWN_DECISION' &&
+      cardIds[0] !== this.state.drawnPlayableCardId
+    ) {
+      return false;
+    }
+    const cards = [];
+    const seen = new Set();
+    for (const id of cardIds) {
+      if (seen.has(id)) return false;
+      seen.add(id);
+      const found = player.hand.find((c) => c.id === id);
+      if (!found) return false;
+      cards.push(found);
+    }
+    return canPlayCombo(cards, this._getRuleContext());
+  }
+
+  getPlayerComboPartners(playerIndex, firstCardId) {
+    if (!this.config.combos) return [];
+    if (!this.canPlayerPlayCard(playerIndex, firstCardId)) return [];
+    const player = this.players[playerIndex];
+    const firstCard = player.hand.find((c) => c.id === firstCardId);
+    if (!firstCard) return [];
+    return getComboPartners(firstCard, player.hand, this._getRuleContext());
   }
 
   _getRuleContext() {
@@ -3576,6 +4182,321 @@ class GameEngine {
     }
 
     return { ok: false, error: `Tipo de carta desconhecido: ${effectiveType}` };
+  }
+
+  playCombo(playerIndex, cardIds) {
+    if (!Array.isArray(cardIds) || cardIds.length === 0) {
+      return { ok: false, error: 'Selecione ao menos uma carta.' };
+    }
+    if (cardIds.length === 1) {
+      return this.playCard(playerIndex, cardIds[0]);
+    }
+
+    const s = this.state;
+    if (!this.config.combos) {
+      return { ok: false, error: 'Combos estão desativados nesta partida.' };
+    }
+    if (!this.canPlayerPlayCombo(playerIndex, cardIds)) {
+      return { ok: false, error: 'Essas cartas não formam um combo válido agora.' };
+    }
+
+    const player = this.players[playerIndex];
+    const cards = [];
+    for (const id of cardIds) {
+      const idx = player.hand.findIndex((c) => c.id === id);
+      if (idx === -1) {
+        return { ok: false, error: 'Carta do combo não encontrada na mão.' };
+      }
+      cards.push(player.hand[idx]);
+    }
+
+    const idSet = new Set(cardIds);
+    player.hand = player.hand.filter((c) => !idSet.has(c.id));
+
+    const prevActiveColor = s.activeColor;
+    const firstCard = cards[0];
+    const lastCard = cards[cards.length - 1];
+    const effectiveType = firstCard.type;
+    const count = cards.length;
+
+    let projectedColor = prevActiveColor;
+    if (!this._isColorLocked() && !lastCard.isWild && COLORS.includes(lastCard.color)) {
+      projectedColor = lastCard.color;
+    }
+
+    this._emit('combo_played', {
+      playerIndex,
+      playerName: player.name,
+      cards: cards.map((c) => ({ ...c })),
+      count,
+      effectiveType,
+      activeColor: projectedColor,
+    });
+
+    cards.forEach((card, i) => {
+      s.discardPile.push(card);
+      const stepColor =
+        !this._isColorLocked() && !card.isWild && COLORS.includes(card.color)
+          ? card.color
+          : s.activeColor;
+      this._emit('card_played', {
+        playerIndex,
+        playerName: player.name,
+        card: { ...card },
+        effectiveType,
+        activeColor: stepColor,
+        comboIndex: i,
+        comboTotal: count,
+      });
+    });
+
+    if (isActiveSpecialType(effectiveType)) {
+      s.lastSpecialPlayed = effectiveType;
+    }
+
+    let bombResult = { exploded: false, defused: false, rearmed: false };
+    if (s.pendingDraw === 0 && s.bomb && s.bomb.active) {
+      if (effectiveType === 'bomb') {
+        bombResult = { exploded: false, defused: false, rearmed: true };
+      } else {
+        const defuser = cards.find((c) => isBombDefuseCard(c, prevActiveColor));
+        if (defuser) {
+          const oldColor = s.bomb.color;
+          s.bomb = null;
+          this._emit('bomb_defused', {
+            playerIndex,
+            playerName: player.name,
+            color: oldColor,
+            card: { ...defuser },
+          });
+          bombResult = { exploded: false, defused: true, rearmed: false };
+        } else {
+          bombResult = this._evaluateBombTickOrDefuse(
+            playerIndex,
+            null,
+            effectiveType,
+            prevActiveColor
+          );
+        }
+      }
+    }
+
+    if (player.hand.length === 0) {
+      this._finishRound(playerIndex, lastCard);
+      return { ok: true, comboCount: count };
+    }
+
+    const finishOrResume = (nextStep) => {
+      if (bombResult.exploded) {
+        const paused = this._triggerBombExplosion(playerIndex, nextStep);
+        if (paused) return true;
+      }
+      return false;
+    };
+
+    if (effectiveType === 'number') {
+      if (!this._isColorLocked()) {
+        s.activeColor = lastCard.color;
+      }
+      if (finishOrResume({ type: 'advance', actorIndex: playerIndex, steps: 1 })) {
+        return { ok: true, comboCount: count };
+      }
+      this._checkUnoAlert(playerIndex);
+      this._advanceTurn(playerIndex, 1);
+      return { ok: true, comboCount: count };
+    }
+
+    if (effectiveType === 'skip') {
+      if (!this._isColorLocked()) {
+        s.activeColor = lastCard.color;
+      }
+      const skipCount =
+        this.players.length === 2
+          ? 1
+          : Math.min(count, this.players.length - 1);
+      for (let step = 1; step <= skipCount; step++) {
+        const skippedIndex = this._nextIndex(playerIndex, step);
+        this._emit('player_skipped', {
+          byIndex: playerIndex,
+          skippedIndex,
+          skippedName: this.players[skippedIndex].name,
+          viaReverse: false,
+        });
+      }
+      const steps = skipCount + 1;
+      if (finishOrResume({ type: 'advance', actorIndex: playerIndex, steps })) {
+        return { ok: true, comboCount: count };
+      }
+      this._checkUnoAlert(playerIndex);
+      this._advanceTurn(playerIndex, steps);
+      return { ok: true, comboCount: count };
+    }
+
+    if (effectiveType === 'reverse') {
+      if (!this._isColorLocked()) {
+        s.activeColor = lastCard.color;
+      }
+      let steps = 1;
+      if (this.players.length === 2) {
+        steps = 2;
+        const skippedIndex = this._nextIndex(playerIndex, 1);
+        this._emit('player_skipped', {
+          byIndex: playerIndex,
+          skippedIndex,
+          skippedName: this.players[skippedIndex].name,
+          viaReverse: true,
+        });
+      } else {
+        if (count % 2 === 1) {
+          s.direction *= -1;
+        }
+        this._emit('direction_reversed', {
+          direction: s.direction,
+          comboCount: count,
+        });
+      }
+      if (finishOrResume({ type: 'advance', actorIndex: playerIndex, steps })) {
+        return { ok: true, comboCount: count };
+      }
+      this._checkUnoAlert(playerIndex);
+      this._advanceTurn(playerIndex, steps);
+      return { ok: true, comboCount: count };
+    }
+
+    if (effectiveType === 'draw2') {
+      if (!this._isColorLocked()) {
+        s.activeColor = lastCard.color;
+      }
+      s.pendingDraw += 2 * count;
+      s.pendingDrawType = 'draw2';
+      s.lastAttackerIndex = playerIndex;
+      if (finishOrResume({ type: 'advance', actorIndex: playerIndex, steps: 1 })) {
+        return { ok: true, comboCount: count };
+      }
+      this._checkUnoAlert(playerIndex);
+      this._advanceTurn(playerIndex, 1);
+      return { ok: true, comboCount: count };
+    }
+
+    if (effectiveType === 'wild') {
+      if (this._isColorLocked()) {
+        if (finishOrResume({ type: 'advance', actorIndex: playerIndex, steps: 1 })) {
+          return { ok: true, comboCount: count };
+        }
+        this._checkUnoAlert(playerIndex);
+        this._advanceTurn(playerIndex, 1);
+        return { ok: true, comboCount: count };
+      }
+      const pendingAction = {
+        type: 'color',
+        reason: 'wild',
+        actorIndex: playerIndex,
+      };
+      if (finishOrResume({ type: 'pending_color', pendingAction })) {
+        return { ok: true, comboCount: count };
+      }
+      s.pendingAction = pendingAction;
+      s.phase = 'AWAITING_COLOR';
+      return { ok: true, comboCount: count };
+    }
+
+    if (effectiveType === 'wild4') {
+      s.pendingDraw += 4 * count;
+      s.pendingDrawType = 'wild4';
+      s.lastAttackerIndex = playerIndex;
+      if (this._isColorLocked()) {
+        if (finishOrResume({ type: 'advance', actorIndex: playerIndex, steps: 1 })) {
+          return { ok: true, comboCount: count };
+        }
+        this._checkUnoAlert(playerIndex);
+        this._advanceTurn(playerIndex, 1);
+        return { ok: true, comboCount: count };
+      }
+      const pendingAction = {
+        type: 'color',
+        reason: 'wild4',
+        actorIndex: playerIndex,
+      };
+      if (finishOrResume({ type: 'pending_color', pendingAction })) {
+        return { ok: true, comboCount: count };
+      }
+      s.pendingAction = pendingAction;
+      s.phase = 'AWAITING_COLOR';
+      return { ok: true, comboCount: count };
+    }
+
+    if (effectiveType === 'bomb') {
+      const bombColor = this._isColorLocked()
+        ? s.colorLock.color
+        : lastCard.color;
+      s.activeColor = bombColor;
+      s.bomb = {
+        active: true,
+        count: 3,
+        color: bombColor,
+        armedByIndex: playerIndex,
+      };
+      this._emit('bomb_armed', {
+        playerIndex,
+        playerName: player.name,
+        color: bombColor,
+        count: 3,
+      });
+      this._checkUnoAlert(playerIndex);
+      this._advanceTurn(playerIndex, 1);
+      return { ok: true, comboCount: count };
+    }
+
+    if (effectiveType === 'storm') {
+      const targetColors = this._isColorLocked()
+        ? [s.colorLock.color]
+        : [...new Set(cards.map((c) => c.color).filter((c) => COLORS.includes(c)))];
+      const finalColor = this._isColorLocked()
+        ? s.colorLock.color
+        : lastCard.color;
+      s.activeColor = finalColor;
+
+      const remaining = [];
+      const tossed = [];
+      for (const c of player.hand) {
+        if (!c.isWild && targetColors.includes(c.color)) {
+          tossed.push(c);
+        } else {
+          remaining.push(c);
+        }
+      }
+      player.hand = remaining;
+
+      if (tossed.length > 0) {
+        const top = s.discardPile.pop();
+        for (const c of tossed) {
+          s.discardPile.push(c);
+        }
+        s.discardPile.push(top || lastCard);
+      }
+
+      this._emit('storm_triggered', {
+        playerIndex,
+        playerName: player.name,
+        color: finalColor,
+        colors: targetColors,
+        count: tossed.length,
+        cards: tossed.map((c) => ({ ...c })),
+      });
+
+      if (player.hand.length === 0) {
+        this._finishRound(playerIndex, lastCard);
+        return { ok: true, comboCount: count };
+      }
+      if (finishOrResume({ type: 'advance', actorIndex: playerIndex, steps: 1 })) {
+        return { ok: true, comboCount: count };
+      }
+      this._checkUnoAlert(playerIndex);
+      this._advanceTurn(playerIndex, 1);
+      return { ok: true, comboCount: count };
+    }
+
+    return { ok: false, error: `Combo não suportado para: ${effectiveType}` };
   }
 
   _executeStorm(playerIndex, color, stormCard) {
@@ -4384,9 +5305,125 @@ function scoreMove(card, publicState, hand, memory, difficulty, rng) {
     }
   }
 
+  if (publicState.config?.combos !== false) {
+    const partners = getComboPartners(card, hand, publicState);
+    if (partners.length > 0) {
+      const groupSize = 1 + partners.length;
+      if (groupSize >= hand.length) {
+        return 10000;
+      }
+      if (card.type === 'number') {
+        score += partners.length * (difficulty === 'master' ? 46 : 36);
+      } else if (card.type === 'draw2') {
+        score += partners.length * 52;
+      } else if (card.type === 'skip') {
+        score += partners.length * 40;
+      } else if (card.type === 'storm') {
+        const extraColors = new Set(partners.map((p) => p.color));
+        const extraClears = otherCards.filter(
+          (c) => !c.isWild && extraColors.has(c.color) && !partners.some((p) => p.id === c.id)
+        ).length;
+        score += partners.length * 25 + extraClears * 32;
+      } else if (card.type === 'wild4' && leaderClose) {
+        score += partners.length * 45;
+      }
+    }
+  }
+
   score += getCardPoints(card) * 0.25;
   score += rng() * (difficulty === 'hard' ? 6 : 2);
   return score;
+}
+function buildBotComboForCard(
+  firstCard,
+  publicState,
+  hand,
+  memory,
+  difficulty = 'medium',
+  rng = Math.random
+) {
+  if (!firstCard || publicState.config?.combos === false) {
+    return firstCard ? [firstCard.id] : [];
+  }
+  const partners = getComboPartners(firstCard, hand, publicState);
+  if (partners.length === 0) {
+    return [firstCard.id];
+  }
+
+  const allGroup = [firstCard, ...partners];
+  const emptiesHand = allGroup.length >= hand.length;
+
+  if (difficulty === 'easy') {
+    if (emptiesHand) return allGroup.map((c) => c.id);
+    if (rng() > 0.22) return [firstCard.id];
+    return [firstCard.id, partners[0].id];
+  }
+
+  let selectedPartners = [];
+  if (emptiesHand) {
+    selectedPartners = partners;
+  } else if (firstCard.type === 'wild') {
+    selectedPartners = [];
+  } else if (firstCard.type === 'wild4') {
+    const leader = getLeaderOpponent(publicState, publicState.currentPlayerIndex);
+    if ((difficulty === 'hard' || difficulty === 'master') && leader && leader.handCount <= 2) {
+      selectedPartners = partners;
+    } else {
+      selectedPartners = [];
+    }
+  } else if (firstCard.type === 'bomb') {
+    selectedPartners = hand.length <= 3 ? partners : [];
+  } else if (firstCard.type === 'reverse' && publicState.players.length > 2) {
+    selectedPartners = hand.length <= 4 ? partners : [partners[0]];
+  } else {
+    selectedPartners = partners;
+  }
+
+  if (selectedPartners.length === 0) {
+    return [firstCard.id];
+  }
+
+  const chosen = [firstCard, ...selectedPartners];
+  if (chosen.length <= 1) return chosen.map((c) => c.id);
+
+  // Order the remaining cards so the LAST card sets the best active color
+  if (difficulty === 'hard' || difficulty === 'master') {
+    const chosenIds = new Set(chosen.map((c) => c.id));
+    const remainingHand = hand.filter((c) => !chosenIds.has(c.id));
+    const counts = getColorCounts(remainingHand);
+    const leader = getLeaderOpponent(publicState, publicState.currentPlayerIndex);
+
+    const rest = chosen.slice(1);
+    const scoreFinalColor = (c) => {
+      if (c.isWild || !COLORS.includes(c.color)) return 0;
+      let s = (counts[c.color] || 0) * 12;
+      if (difficulty === 'master' && leader && memory && memory.hasVoidColor(leader.index, c.color)) {
+        s += 35;
+      }
+      return s;
+    };
+
+    // Keep chosen[0] first (guaranteed playable), sort tail so highest-scoring color is LAST
+    rest.sort((a, b) => scoreFinalColor(a) - scoreFinalColor(b));
+    return [chosen[0].id, ...rest.map((c) => c.id)];
+  }
+
+  return chosen.map((c) => c.id);
+}
+
+function wrapBotPlay(firstCard, publicState, hand, memory, difficulty, rng) {
+  const cardIds = buildBotComboForCard(
+    firstCard,
+    publicState,
+    hand,
+    memory,
+    difficulty,
+    rng
+  );
+  if (cardIds.length >= 2) {
+    return { action: 'play_combo', cardIds, cardId: cardIds[0] };
+  }
+  return { action: 'play', cardId: firstCard.id };
 }
 function chooseTurnAction(
   publicState,
@@ -4412,7 +5449,7 @@ function chooseTurnAction(
     if (difficulty === 'medium') {
       if (stackable.length > 0) {
         stackable.sort((a, b) => (a.type === 'draw2' ? -1 : b.type === 'draw2' ? 1 : 0));
-        return { action: 'play', cardId: stackable[0].id };
+        return wrapBotPlay(stackable[0], publicState, hand, memory, difficulty, rng);
       }
       if (shieldCard) {
         return { action: 'play', cardId: shieldCard.id };
@@ -4423,7 +5460,7 @@ function chooseTurnAction(
     if (difficulty === 'hard') {
       if (stackable.length > 0) {
         const nonWild = stackable.find((c) => c.type === 'draw2');
-        return { action: 'play', cardId: (nonWild || stackable[0]).id };
+        return wrapBotPlay(nonWild || stackable[0], publicState, hand, memory, difficulty, rng);
       }
       if (shieldCard) {
         return { action: 'play', cardId: shieldCard.id };
@@ -4435,7 +5472,7 @@ function chooseTurnAction(
       const draw2 = stackable.find((c) => c.type === 'draw2');
       const mirror = stackable.find((c) => c.type === 'mirror');
       const wild4 = stackable.find((c) => c.type === 'wild4');
-      return { action: 'play', cardId: (draw2 || mirror || wild4 || stackable[0]).id };
+      return wrapBotPlay(draw2 || mirror || wild4 || stackable[0], publicState, hand, memory, difficulty, rng);
     }
     if (shieldCard) {
       if (publicState.pendingDraw >= 4 || hand.length <= 4 || publicState.pendingDraw >= 6) {
@@ -4459,7 +5496,7 @@ function chooseTurnAction(
       return { action: 'draw' };
     }
     const picked = pickRandom(playable, rng);
-    return { action: 'play', cardId: picked.id };
+    return wrapBotPlay(picked, publicState, hand, memory, difficulty, rng);
   }
 
   if (difficulty === 'medium') {
@@ -4487,11 +5524,17 @@ function chooseTurnAction(
         const others = hand.filter((c) => c.id !== card.id && c.color === card.color && !c.isWild).length;
         s += others * 25;
       }
+      if (publicState.config?.combos !== false) {
+        const partners = getComboPartners(card, hand, publicState);
+        if (partners.length > 0 && (card.type === 'number' || card.type === 'draw2' || card.type === 'skip')) {
+          s += partners.length * 28;
+        }
+      }
       if (hand.length === 1) s += 500;
       return { card, s: s + rng() * 8 };
     });
     scored.sort((a, b) => b.s - a.s);
-    return { action: 'play', cardId: scored[0].card.id };
+    return wrapBotPlay(scored[0].card, publicState, hand, memory, difficulty, rng);
   }
 
   const scored = playable.map((card) => ({
@@ -4499,7 +5542,7 @@ function chooseTurnAction(
     s: scoreMove(card, publicState, hand, memory, difficulty, rng),
   }));
   scored.sort((a, b) => b.s - a.s);
-  return { action: 'play', cardId: scored[0].card.id };
+  return wrapBotPlay(scored[0].card, publicState, hand, memory, difficulty, rng);
 }
 function chooseShieldReaction(
   publicState,
@@ -4819,6 +5862,17 @@ class SoundEngine {
   playCard() {
     this._noise(0.06, { volume: 0.12, filterFreq: 1900, filterType: 'highpass' });
     this._tone(320, 0.07, { type: 'triangle', volume: 0.08, slideTo: 180 });
+  }
+
+  comboPlay(stepIndex = 0, total = 2) {
+    const idx = Math.max(0, Math.min(Number(stepIndex) || 0, 8));
+    const scale = [392, 494, 587, 740, 880, 988, 1175, 1319, 1480];
+    const freq = scale[idx] || 587;
+    this._noise(0.05, { volume: 0.11, filterFreq: 1850 + idx * 140, filterType: 'highpass' });
+    this._tone(freq, 0.09, { type: 'triangle', volume: 0.1, slideTo: freq * 1.12 });
+    if (idx === total - 1 && total >= 2) {
+      this._tone(freq * 1.25, 0.16, { type: 'sine', volume: 0.11, delay: 0.05 });
+    }
   }
 
   drawCard(stepIndex = 0) {
@@ -5304,12 +6358,13 @@ function escapeHtml(str) {
 /* === src/ui/modals.js === */
 function renderSetupModalBody(draftConfig) {
   const newCardsMeta = CARD_GUIDE_META.filter((m) => m.category === 'new');
+  const combosOn = draftConfig.combos !== false;
 
   return `
     <div class="setup-hero">
       <div>
-        <h3 style="margin:0;font-family:var(--font-display);font-size:1.25rem;">Monte sua mesa e escolha o nível dos robôs</h3>
-        <p>Compra contínua até carta jogável • 100% justo (a IA nunca vê sua mão) • Empilhamento e 7 cartas inéditas configuráveis.</p>
+        <h3 style="margin:0;font-family:var(--font-display);font-size:1.2rem;line-height:1.25;">Monte sua mesa e escolha o nível dos robôs</h3>
+        <p>Compra contínua • Combo de cartas iguais • IA 100% justa • 7 cartas inéditas configuráveis.</p>
       </div>
       <div class="setup-hero-cards">
         ${renderCardHTML({ color: 'wild', type: 'shield', value: null, isWild: true }, { size: 'sm' })}
@@ -5319,7 +6374,7 @@ function renderSetupModalBody(draftConfig) {
 
     <div class="field-group">
       <div class="field-label"><span>Adversários (Robôs)</span></div>
-      <div class="seg-row">
+      <div class="seg-row seg-row-bots">
         ${[1, 2, 3]
           .map(
             (n) => `
@@ -5334,7 +6389,7 @@ function renderSetupModalBody(draftConfig) {
 
     <div class="field-group">
       <div class="field-label"><span>Dificuldade da IA</span></div>
-      <div class="seg-row">
+      <div class="seg-row seg-row-diff">
         ${DIFFICULTY_ORDER.map((id) => {
           const d = DIFFICULTIES[id];
           return `
@@ -5348,13 +6403,13 @@ function renderSetupModalBody(draftConfig) {
 
     <div class="field-group">
       <div class="field-label"><span>Modo de Jogo</span></div>
-      <div class="seg-row">
+      <div class="seg-row seg-row-mode">
         ${Object.values(GAME_MODES)
           .map(
             (m) => `
           <button type="button" class="seg-btn ${draftConfig.mode === m.id ? 'is-selected' : ''}" data-set-mode="${m.id}" id="setup-mode-${m.id}">
             <strong>${escapeHtml(m.label)}</strong>
-            <span>${m.targetScore ? `Vence quem somar ${m.targetScore} pts` : 'Vence quem zerar a mão'}</span>
+            <span>${m.targetScore ? `Meta: ${m.targetScore} pts` : 'Vence quem zerar a mão'}</span>
           </button>`
           )
           .join('')}
@@ -5369,6 +6424,14 @@ function renderSetupModalBody(draftConfig) {
           <button type="button" class="mini-btn" id="preset-classic-btn">Uno Clássico Puro</button>
         </span>
       </div>
+
+      <button type="button" class="toggle-chip ${combosOn ? 'is-on' : ''}" id="toggle-combos">
+        <span class="toggle-box">${combosOn ? '✓' : ''}</span>
+        <span class="toggle-info">
+          <strong>Combo de Cartas (mesmo número ou ação)</strong>
+          <small>Jogue 2 ou mais cartas iguais juntas no mesmo turno (ex.: dois 7, dois +2, duas Tormentas). A última define a cor.</small>
+        </span>
+      </button>
 
       <button type="button" class="toggle-chip ${draftConfig.stacking ? 'is-on' : ''}" id="toggle-stacking">
         <span class="toggle-box">${draftConfig.stacking ? '✓' : ''}</span>
@@ -5400,6 +6463,7 @@ function applyPreset(draftConfig, preset) {
   if (preset === 'chaos') {
     draftConfig.enabledSpecials = { ...DEFAULT_ENABLED_SPECIALS };
     draftConfig.stacking = true;
+    draftConfig.combos = true;
   } else if (preset === 'classic') {
     draftConfig.enabledSpecials = { ...CLASSIC_ENABLED_SPECIALS };
   }
@@ -5526,9 +6590,9 @@ function renderGiftModalBody(view, giftState) {
 function renderGuideModalBody(activeTab = 'new', lastSpecialPlayed = null) {
   const tabs = `
     <div class="tabs-bar">
-      <button type="button" class="tab-btn ${activeTab === 'new' ? 'is-active' : ''}" data-guide-tab="new" id="guide-tab-new">7 Cartas Inéditas</button>
+      <button type="button" class="tab-btn ${activeTab === 'new' ? 'is-active' : ''}" data-guide-tab="new" id="guide-tab-new">7 Inéditas</button>
       <button type="button" class="tab-btn ${activeTab === 'classic' ? 'is-active' : ''}" data-guide-tab="classic" id="guide-tab-classic">Clássicas</button>
-      <button type="button" class="tab-btn ${activeTab === 'rules' ? 'is-active' : ''}" data-guide-tab="rules" id="guide-tab-rules">Regras & Pontos</button>
+      <button type="button" class="tab-btn ${activeTab === 'rules' ? 'is-active' : ''}" data-guide-tab="rules" id="guide-tab-rules">Regras</button>
     </div>
   `;
 
@@ -5562,22 +6626,25 @@ function renderGuideModalBody(activeTab = 'new', lastSpecialPlayed = null) {
 
   return `
     ${tabs}
-    <div style="display:flex;flex-direction:column;gap:12px;font-size:0.86rem;line-height:1.48;color:var(--text-muted);">
-      <div><strong style="color:#fff;">Compra Contínua:</strong> se você não tiver jogada válida (ou clicar no monte), puxa cartas em sequência até sair uma carta jogável. Ela fica destacada para você decidir jogar na hora ou guardar e passar a vez.</div>
-      <div><strong style="color:#fff;">Empilhamento:</strong> quando ligado, <code>+2</code> empilha sobre <code>+2</code>, e <code>+4</code> empilha sobre <code>+2</code> ou <code>+4</code>. Quem não empilhar nem refletir com Escudo compra o total acumulado.</div>
-      <div><strong style="color:#fff;">Desarme da Bomba Relógio (+6):</strong> apenas cartas <strong>7, 8 ou 9 da cor ativa</strong> ou <strong>qualquer Curinga</strong> desarmam. Outra Bomba reinicia o contador para 3. Se zerar, explode +6 (refletível com Escudo).</div>
-      <div><strong style="color:#fff;">Cadeado de Cor vs. Curingas:</strong> durante as 2 rodadas de tranca, cartas coloridas de outras cores ficam bloqueadas. Curingas continuam jogáveis, mas mantêm a cor trancada. Apenas outro Cadeado troca a cor.</div>
-      <div><strong style="color:#fff;">IA 100% Justa:</strong> nenhum robô acessa sua mão. O nível <em>Impossível / Mestre</em> usa memória pública para contar cartas descartadas, rastrear cores que você comprou e calcular o risco da Bomba.</div>
-      <table class="rules-table">
-        <thead><tr><th>Tipo de Carta</th><th>Pontos (Torneio)</th></tr></thead>
-        <tbody>
-          <tr><td>Números 0 a 9</td><td>Valor da carta (0–9 pts)</td></tr>
-          <tr><td>Pular, Inverter, +2</td><td>20 pts</td></tr>
-          <tr><td>Escudo Refletor, Bomba Relógio, Tormenta de Cor</td><td>40 pts</td></tr>
-          <tr><td>Curinga, +4</td><td>50 pts</td></tr>
-          <tr><td>Vórtice, Presente de Grego, Cadeado de Cor, Espelho</td><td>60 pts</td></tr>
-        </tbody>
-      </table>
+    <div class="rules-prose">
+      <div><strong>Combo de Cartas:</strong> quando ligado, você pode jogar <strong>2 ou mais cartas iguais juntas</strong> no mesmo turno — mesmo número (ex.: <code>7 Vermelho + 7 Azul</code>) ou mesma ação (<code>+2</code>, <code>Pular</code>, <code>Inverter</code>, <code>Tormenta</code>, <code>Bomba</code>, <code>+4</code>). Toque na primeira carta jogável e depois nas parceiras destacadas (a ordem <code>1, 2, 3</code> define qual cor fica por cima!).</div>
+      <div><strong>Compra Contínua:</strong> se você não tiver jogada válida (ou clicar no monte), puxa cartas em sequência até sair uma carta jogável. Ela fica destacada para você decidir jogar na hora (ou combar!) ou guardar e passar a vez.</div>
+      <div><strong>Empilhamento:</strong> quando ligado, <code>+2</code> empilha sobre <code>+2</code>, e <code>+4</code> empilha sobre <code>+2</code> ou <code>+4</code> (inclusive em combo!). Quem não empilhar nem refletir com Escudo compra o total acumulado.</div>
+      <div><strong>Desarme da Bomba Relógio (+6):</strong> apenas cartas <strong>7, 8 ou 9 da cor ativa</strong> ou <strong>qualquer Curinga</strong> desarmam. Outra Bomba reinicia o contador para 3. Se zerar, explode +6 (refletível com Escudo).</div>
+      <div><strong>Cadeado de Cor vs. Curingas:</strong> durante as 2 rodadas de tranca, cartas coloridas de outras cores ficam bloqueadas. Curingas continuam jogáveis, mas mantêm a cor trancada. Apenas outro Cadeado troca a cor.</div>
+      <div><strong>IA 100% Justa:</strong> nenhum robô acessa sua mão. O nível <em>Impossível / Mestre</em> usa memória pública para contar cartas descartadas, rastrear cores que você comprou e calcular o risco da Bomba.</div>
+      <div class="table-scroll">
+        <table class="rules-table">
+          <thead><tr><th>Tipo de Carta</th><th>Pontos (Torneio)</th></tr></thead>
+          <tbody>
+            <tr><td>Números 0 a 9</td><td>Valor da carta (0–9 pts)</td></tr>
+            <tr><td>Pular, Inverter, +2</td><td>20 pts</td></tr>
+            <tr><td>Escudo Refletor, Bomba Relógio, Tormenta de Cor</td><td>40 pts</td></tr>
+            <tr><td>Curinga, +4</td><td>50 pts</td></tr>
+            <tr><td>Vórtice, Presente de Grego, Cadeado de Cor, Espelho</td><td>60 pts</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   `;
 }
@@ -5596,50 +6663,54 @@ function renderStatsModalBody() {
 
     <div class="field-group">
       <div class="field-label"><span>Desempenho por Dificuldade</span></div>
-      <table class="rules-table">
-        <thead>
-          <tr><th>Nível</th><th>Jogos</th><th>Vitórias</th><th>Derrotas</th><th>Aproveit.</th><th>Sequência</th></tr>
-        </thead>
-        <tbody>
-          ${DIFFICULTY_ORDER.map((id) => {
-            const b = stats.byDifficulty[id];
-            const rate = b.played > 0 ? Math.round((b.wins / b.played) * 100) : 0;
-            return `
-              <tr>
-                <td><strong>${escapeHtml(DIFFICULTIES[id].short)}</strong></td>
-                <td>${b.played}</td>
-                <td class="badge-win">${b.wins}</td>
-                <td class="badge-loss">${b.losses}</td>
-                <td>${rate}%</td>
-                <td>${b.currentStreak} (máx. ${b.bestStreak})</td>
-              </tr>`;
-          }).join('')}
-        </tbody>
-      </table>
+      <div class="table-scroll">
+        <table class="rules-table">
+          <thead>
+            <tr><th>Nível</th><th>Jogos</th><th>Vitórias</th><th>Derrotas</th><th>Aproveit.</th><th>Sequência</th></tr>
+          </thead>
+          <tbody>
+            ${DIFFICULTY_ORDER.map((id) => {
+              const b = stats.byDifficulty[id];
+              const rate = b.played > 0 ? Math.round((b.wins / b.played) * 100) : 0;
+              return `
+                <tr>
+                  <td><strong>${escapeHtml(DIFFICULTIES[id].short)}</strong></td>
+                  <td>${b.played}</td>
+                  <td class="badge-win">${b.wins}</td>
+                  <td class="badge-loss">${b.losses}</td>
+                  <td>${rate}%</td>
+                  <td>${b.currentStreak} (máx. ${b.bestStreak})</td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <div class="field-group">
       <div class="field-label"><span>Últimas Partidas</span></div>
       ${
         stats.recentMatches.length === 0
-          ? `<p style="margin:0;font-size:0.84rem;color:var(--text-muted);">Nenhuma partida concluída ainda. Jogue sua primeira rodada!</p>`
-          : `<table class="rules-table">
-              <thead><tr><th>Resultado</th><th>Nível</th><th>Mesa</th><th>Modo</th><th>Placar</th></tr></thead>
-              <tbody>
-                ${stats.recentMatches
-                  .map(
-                    (m) => `
-                  <tr>
-                    <td class="${m.won ? 'badge-win' : 'badge-loss'}">${m.won ? 'Vitória' : 'Derrota'}</td>
-                    <td>${escapeHtml(DIFFICULTIES[m.difficulty]?.short || m.difficulty)}</td>
-                    <td>${m.botCount === 1 ? '1v1' : `${m.botCount + 1} jog.`}</td>
-                    <td>${escapeHtml(GAME_MODES[m.mode]?.label || m.mode)}</td>
-                    <td>${m.playerScore} pts (${escapeHtml(m.winnerName)})</td>
-                  </tr>`
-                  )
-                  .join('')}
-              </tbody>
-            </table>`
+          ? `<p style="margin:0;font-size:0.86rem;color:var(--text-muted);line-height:1.45;">Nenhuma partida concluída ainda. Jogue sua primeira rodada!</p>`
+          : `<div class="table-scroll">
+              <table class="rules-table">
+                <thead><tr><th>Resultado</th><th>Nível</th><th>Mesa</th><th>Modo</th><th>Placar</th></tr></thead>
+                <tbody>
+                  ${stats.recentMatches
+                    .map(
+                      (m) => `
+                    <tr>
+                      <td class="${m.won ? 'badge-win' : 'badge-loss'}">${m.won ? 'Vitória' : 'Derrota'}</td>
+                      <td>${escapeHtml(DIFFICULTIES[m.difficulty]?.short || m.difficulty)}</td>
+                      <td>${m.botCount === 1 ? '1v1' : `${m.botCount + 1} jog.`}</td>
+                      <td>${escapeHtml(GAME_MODES[m.mode]?.label || m.mode)}</td>
+                      <td>${m.playerScore} pts (${escapeHtml(m.winnerName)})</td>
+                    </tr>`
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>`
       }
     </div>
   `;
@@ -5655,10 +6726,10 @@ function renderEndModalBody(summary) {
 
   return `
     <div style="text-align:center;">
-      <div style="font-family:var(--font-display);font-size:1.75rem;font-weight:900;color:${isHumanWin ? '#ffe066' : '#ff8e8a'};">
+      <div style="font-family:var(--font-display);font-size:1.65rem;font-weight:900;color:${isHumanWin ? '#ffe066' : '#ff8e8a'};line-height:1.2;">
         ${escapeHtml(headline)}
       </div>
-      <p style="margin:6px 0 0;font-size:0.88rem;color:var(--text-muted);">
+      <p style="margin:6px 0 0;font-size:0.88rem;color:var(--text-muted);line-height:1.45;">
         ${summary.roundPoints > 0 ? `+${summary.roundPoints} pontos somados das mãos adversárias.` : 'Mãos adversárias zeradas.'}
       </p>
     </div>
@@ -5673,9 +6744,9 @@ function renderEndModalBody(summary) {
             const pct = Math.min(100, Math.round((p.score / target) * 100));
             return `
               <div>
-                <div style="display:flex;justify-content:space-between;font-size:0.86rem;font-weight:700;">
+                <div style="display:flex;justify-content:space-between;gap:8px;font-size:0.86rem;font-weight:700;">
                   <span>${escapeHtml(p.name)}</span>
-                  <span style="color:var(--uno-yellow);">${p.score} / ${target} pts</span>
+                  <span style="color:var(--uno-yellow);white-space:nowrap;">${p.score} / ${target} pts</span>
                 </div>
                 <div class="score-bar-track"><div class="score-bar-fill" style="width:${pct}%"></div></div>
               </div>`;
@@ -5687,21 +6758,23 @@ function renderEndModalBody(summary) {
 
     <div class="field-group">
       <div class="field-label"><span>Cartas Restantes na Rodada</span></div>
-      <table class="rules-table">
-        <thead><tr><th>Jogador</th><th>Restantes</th><th>Pontos Cedidos</th></tr></thead>
-        <tbody>
-          ${summary.handDetails
-            .map(
-              (h) => `
-            <tr>
-              <td><strong>${escapeHtml(h.name)}</strong>${h.index === summary.winnerIndex ? ' ★' : ''}</td>
-              <td>${h.remainingCount} carta(s)</td>
-              <td>${h.pointsGiven} pts</td>
-            </tr>`
-            )
-            .join('')}
-        </tbody>
-      </table>
+      <div class="table-scroll">
+        <table class="rules-table">
+          <thead><tr><th>Jogador</th><th>Restantes</th><th>Pontos Cedidos</th></tr></thead>
+          <tbody>
+            ${summary.handDetails
+              .map(
+                (h) => `
+              <tr>
+                <td><strong>${escapeHtml(h.name)}</strong>${h.index === summary.winnerIndex ? ' ★' : ''}</td>
+                <td>${h.remainingCount} carta(s)</td>
+                <td>${h.pointsGiven} pts</td>
+              </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>
     </div>
   `;
 }
@@ -6910,6 +7983,10 @@ class CardAnimator {
 }
 
 /* === src/ui/app.js === */
+const CARD_SUMMARY_BY_TYPE = Object.fromEntries(
+  CARD_GUIDE_META.map((m) => [m.type, m.summary])
+);
+
 const ARENA_COLOR_GLOW = {
   red: 'rgba(229, 37, 33, 0.24)',
   yellow: 'rgba(245, 183, 0, 0.24)',
@@ -6931,6 +8008,8 @@ const appState = {
   pendingDealBannerText: null,
   guideTab: 'new',
   giftDraft: null,
+  selectedCardIds: [],
+  inspectedCardId: null,
   matchRecorded: false,
   overlayModal: null, // 'setup' | 'guide' | 'stats' | null
   isAnimating: false,
@@ -6966,6 +8045,7 @@ const els = {
   discardWrap: document.getElementById('discard-wrap'),
   actionBanner: document.getElementById('action-banner'),
   playerToolbar: document.getElementById('player-toolbar'),
+  selectionTray: document.getElementById('selection-tray'),
   handScroll: document.getElementById('hand-scroll'),
   handFan: document.getElementById('hand-fan'),
   fxFlightLayer: document.getElementById('fx-flight-layer'),
@@ -7079,6 +8159,8 @@ function cancelAllAsyncWork({ bumpSession = true, clearToasts = true } = {}) {
   appState.pendingDealBannerText = null;
   appState.thinkingBotIndex = null;
   appState.captureBuffer = null;
+  appState.selectedCardIds = [];
+  appState.inspectedCardId = null;
 
   if (els.tableStage) {
     els.tableStage.classList.remove('is-shaking');
@@ -7542,7 +8624,10 @@ function syncStatusPills(view) {
       `status-chip bomb-chip${isCrit ? ' is-critical' : ''}`
     );
     bombChip.classList.toggle('is-critical', isCrit);
-    const bombHtml = `Bomba +6: <strong>${view.bomb.count}</strong> • Desarme: 7/8/9 ${COLOR_LABELS_PT[view.activeColor]} ou Curinga`;
+    const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 480;
+    const bombHtml = isNarrow
+      ? `Bomba +6: <strong>${view.bomb.count}</strong> • 7/8/9 ${COLOR_LABELS_PT[view.activeColor]} / Curinga`
+      : `Bomba +6: <strong>${view.bomb.count}</strong> • Desarme: 7/8/9 ${COLOR_LABELS_PT[view.activeColor]} ou Curinga`;
     if (bombChip.innerHTML !== bombHtml) {
       bombChip.innerHTML = bombHtml;
     }
@@ -7723,9 +8808,227 @@ function syncPlayerToolbar(view, hasPlayable) {
   }
 }
 
+function isTouchOrCompactViewport() {
+  if (typeof window === 'undefined') return false;
+  if (window.innerWidth <= 820) return true;
+  if (typeof window.matchMedia === 'function') {
+    try {
+      return window.matchMedia('(pointer: coarse)').matches;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+function clearCardSelection() {
+  appState.selectedCardIds = [];
+  appState.inspectedCardId = null;
+}
+
+function pruneCardSelection(view) {
+  if (!view || !appState.engine || appState.isAnimating || appState.overlayModal) {
+    appState.selectedCardIds = [];
+    appState.inspectedCardId = null;
+    return;
+  }
+  const handIds = new Set(view.myHand.map((c) => c.id));
+  if (appState.inspectedCardId && !handIds.has(appState.inspectedCardId)) {
+    appState.inspectedCardId = null;
+  }
+  if (appState.selectedCardIds.length > 0) {
+    const filtered = appState.selectedCardIds.filter((id) => handIds.has(id));
+    if (
+      filtered.length === 0 ||
+      !appState.engine.canPlayerPlayCombo(0, filtered)
+    ) {
+      appState.selectedCardIds = [];
+    } else {
+      appState.selectedCardIds = filtered;
+    }
+  }
+}
+
+function getActiveComboPartnerIds(view) {
+  const partnerIds = new Set();
+  if (
+    !view ||
+    !appState.engine ||
+    appState.isAnimating ||
+    appState.overlayModal ||
+    view.config?.combos === false ||
+    appState.selectedCardIds.length === 0
+  ) {
+    return partnerIds;
+  }
+  const firstId = appState.selectedCardIds[0];
+  const partners = appState.engine.getPlayerComboPartners(0, firstId);
+  const selectedSet = new Set(appState.selectedCardIds);
+  for (const p of partners) {
+    if (!selectedSet.has(p.id)) {
+      partnerIds.add(p.id);
+    }
+  }
+  return partnerIds;
+}
+
+function getUnplayableReason(card, view) {
+  if (!card || !view) return 'Não jogável agora.';
+  if (view.currentPlayerIndex !== 0) {
+    const who = view.players[view.currentPlayerIndex]?.name || 'o robô';
+    return `Aguarde a vez de ${who}.`;
+  }
+  if (view.phase === 'AWAITING_DRAWN_DECISION') {
+    return 'Jogue a carta destacada (ou combine iguais) ou passe a vez.';
+  }
+  if (view.pendingDraw > 0) {
+    return view.config?.stacking
+      ? `Ataque +${view.pendingDraw} ativo: só empilhe ${view.pendingDrawType === 'wild4' ? '+4' : '+2/+4'}, use Escudo ou compre.`
+      : `Compra +${view.pendingDraw} pendente: use Escudo ou aceite a compra.`;
+  }
+  if (view.colorLock && view.colorLock.turnsRemaining > 0) {
+    return `Mesa trancada em ${COLOR_LABELS_PT[view.colorLock.color]} — só cartas dessa cor ou Curingas.`;
+  }
+  return `Combine com a cor ${COLOR_LABELS_PT[view.activeColor]} ou com o símbolo da carta do topo.`;
+}
+
+function describeComboEffect(cards) {
+  if (!cards || cards.length < 2) return '';
+  const type = cards[0].type;
+  const n = cards.length;
+  const last = cards[cards.length - 1];
+  const colorHint =
+    !last.isWild && COLOR_LABELS_PT[last.color]
+      ? `Cor final: ${COLOR_LABELS_PT[last.color]}`
+      : 'Você escolhe a cor';
+  if (type === 'draw2') return `Acumula +${2 * n} cartas! • ${colorHint}`;
+  if (type === 'wild4') return `Acumula +${4 * n} cartas! • ${colorHint}`;
+  if (type === 'skip') return `Pula ${n} turno(s)! • ${colorHint}`;
+  if (type === 'reverse') return `Inverte ${n}x! • ${colorHint}`;
+  if (type === 'storm') return `Limpa todas as cores das Tormentas juntas!`;
+  if (type === 'bomb') return `Arma Bomba +6! • ${colorHint}`;
+  return `Descarta ${n} cartas iguais de uma vez • ${colorHint}`;
+}
+
+function syncSelectionTray(view, isStaged, comboPartnerIds) {
+  if (!els.selectionTray) return;
+  if (
+    isStaged ||
+    appState.isAnimating ||
+    appState.isDealing ||
+    appState.overlayModal
+  ) {
+    els.selectionTray.className = 'selection-tray is-hidden';
+    els.selectionTray.innerHTML = '';
+    return;
+  }
+
+  if (appState.selectedCardIds.length > 0) {
+    const selectedCards = appState.selectedCardIds
+      .map((id) => view.myHand.find((c) => c.id === id))
+      .filter(Boolean);
+
+    if (selectedCards.length === 0) {
+      els.selectionTray.className = 'selection-tray is-hidden';
+      els.selectionTray.innerHTML = '';
+      return;
+    }
+
+    const isCombo = selectedCards.length >= 2;
+    const hasMorePartners = comboPartnerIds.size > 0;
+    const first = selectedCards[0];
+
+    let titleHtml = '';
+    let subText = '';
+    let playBtnLabel = '';
+    let playBtnClass = 'gold';
+
+    if (isCombo) {
+      const seqLabel = selectedCards
+        .map((c) => describeCard(c, view.lastSpecialPlayed))
+        .join(' → ');
+      titleHtml = `<span class="combo-pill">COMBO ×${selectedCards.length}</span>${escapeHtml(seqLabel)}`;
+      subText = hasMorePartners
+        ? `${describeComboEffect(selectedCards)} • Toque nas cartas verdes (+) para ampliar!`
+        : describeComboEffect(selectedCards);
+      playBtnLabel = `Jogar Combo (×${selectedCards.length})`;
+      playBtnClass = 'emerald';
+    } else {
+      titleHtml = escapeHtml(describeCard(first, view.lastSpecialPlayed));
+      const baseSummary =
+        CARD_SUMMARY_BY_TYPE[first.type] ||
+        `Carta ${first.value} (${COLOR_LABELS_PT[first.color]}).`;
+      subText = hasMorePartners
+        ? `${baseSummary} • Toque nas cartas em verde (+) para fazer Combo!`
+        : `${baseSummary} • Toque de novo ou em Jogar.`;
+      playBtnLabel = 'Jogar';
+    }
+
+    const addComboBtn = hasMorePartners
+      ? `<button type="button" class="btn-action secondary btn-combo-add" id="btn-add-combo-partners">+ Combar (+${comboPartnerIds.size})</button>`
+      : '';
+
+    const html = `
+      <div class="selection-copy">
+        <div class="selection-title">${titleHtml}</div>
+        <div class="selection-sub">${escapeHtml(subText)}</div>
+      </div>
+      <div class="selection-actions">
+        ${addComboBtn}
+        <button type="button" class="btn-action ${playBtnClass}" id="btn-play-selected">${escapeHtml(playBtnLabel)}</button>
+        <button type="button" class="btn-tray-clear" id="btn-clear-selection" aria-label="Cancelar seleção" title="Cancelar seleção">×</button>
+      </div>
+    `;
+
+    els.selectionTray.className = `selection-tray${isCombo ? ' is-combo-ready' : ''}`;
+    if (els.selectionTray.dataset.rendered !== html) {
+      els.selectionTray.dataset.rendered = html;
+      els.selectionTray.innerHTML = html;
+    }
+    return;
+  }
+
+  if (appState.inspectedCardId) {
+    const card = view.myHand.find((c) => c.id === appState.inspectedCardId);
+    if (card) {
+      const summary = CARD_SUMMARY_BY_TYPE[card.type]
+        ? `${CARD_SUMMARY_BY_TYPE[card.type]} `
+        : '';
+      const reason = getUnplayableReason(card, view);
+      const html = `
+        <div class="selection-copy">
+          <div class="selection-title">${escapeHtml(describeCard(card, view.lastSpecialPlayed))}</div>
+          <div class="selection-sub">${escapeHtml(`${summary}${reason}`)}</div>
+        </div>
+        <div class="selection-actions">
+          <button type="button" class="btn-tray-clear" id="btn-clear-selection" aria-label="Fechar dica" title="Fechar">×</button>
+        </div>
+      `;
+      els.selectionTray.className = 'selection-tray is-info-only';
+      if (els.selectionTray.dataset.rendered !== html) {
+        els.selectionTray.dataset.rendered = html;
+        els.selectionTray.innerHTML = html;
+      }
+      return;
+    }
+  }
+
+  els.selectionTray.className = 'selection-tray is-hidden';
+  if (els.selectionTray.dataset.rendered) {
+    els.selectionTray.dataset.rendered = '';
+    els.selectionTray.innerHTML = '';
+  }
+}
+
 function syncHandFan(
   view,
-  { hiddenCardIds = null, flipHand = false, oldHandRects = null, useAuthoritativePlayability = true } = {}
+  {
+    hiddenCardIds = null,
+    flipHand = false,
+    oldHandRects = null,
+    useAuthoritativePlayability = true,
+    comboPartnerIds = new Set(),
+  } = {}
 ) {
   if (!els.handFan) return;
   const densityClass =
@@ -7750,6 +9053,9 @@ function syncHandFan(
     }
   }
 
+  const selectedOrderMap = new Map();
+  appState.selectedCardIds.forEach((id, idx) => selectedOrderMap.set(id, idx + 1));
+
   view.myHand.forEach((card, index) => {
     const playable =
       useAuthoritativePlayability &&
@@ -7761,6 +9067,10 @@ function syncHandFan(
       view.phase === 'AWAITING_DRAWN_DECISION' &&
       card.id === view.drawnPlayableCardId;
     const isHidden = Boolean(hiddenCardIds && hiddenCardIds.has(card.id));
+    const selectedOrder = selectedOrderMap.get(card.id) || 0;
+    const isSelected = selectedOrder > 0;
+    const isComboPartner = !isSelected && comboPartnerIds.has(card.id);
+    const isInspected = !isSelected && appState.inspectedCardId === card.id;
 
     let btn = existingById.get(card.id);
     if (!btn) {
@@ -7783,12 +9093,42 @@ function syncHandFan(
     }
 
     btn.classList.toggle('hand-card-btn', true);
-    btn.classList.toggle('is-playable', Boolean(playable || isDrawnHighlight));
-    btn.classList.toggle('is-drawn-highlight', Boolean(isDrawnHighlight));
-    btn.classList.toggle('is-dimmed', !playable && !isDrawnHighlight);
+    btn.classList.toggle('is-playable', Boolean(playable || isDrawnHighlight || isComboPartner));
+    btn.classList.toggle('is-drawn-highlight', Boolean(isDrawnHighlight && !isSelected));
+    btn.classList.toggle('is-selected', isSelected);
+    btn.classList.toggle('is-combo-partner', isComboPartner);
+    btn.classList.toggle('is-inspected', isInspected);
+    btn.classList.toggle(
+      'is-dimmed',
+      !playable && !isDrawnHighlight && !isComboPartner && !isSelected && !isInspected
+    );
     btn.classList.toggle('is-flight-hidden', isHidden);
 
-    if (playable) {
+    let orderBadge = btn.querySelector('.combo-order-badge');
+    if (isSelected && (appState.selectedCardIds.length >= 2 || comboPartnerIds.size > 0)) {
+      if (!orderBadge) {
+        orderBadge = document.createElement('span');
+        orderBadge.className = 'combo-order-badge';
+        btn.appendChild(orderBadge);
+      }
+      orderBadge.textContent = String(selectedOrder);
+    } else if (orderBadge) {
+      orderBadge.remove();
+    }
+
+    let partnerBadge = btn.querySelector('.combo-partner-badge');
+    if (isComboPartner) {
+      if (!partnerBadge) {
+        partnerBadge = document.createElement('span');
+        partnerBadge.className = 'combo-partner-badge';
+        partnerBadge.textContent = '+';
+        btn.appendChild(partnerBadge);
+      }
+    } else if (partnerBadge) {
+      partnerBadge.remove();
+    }
+
+    if (playable || isComboPartner) {
       btn.removeAttribute('aria-disabled');
     } else {
       btn.setAttribute('aria-disabled', 'true');
@@ -7811,6 +9151,10 @@ function renderAll(viewOverride = null, options = {}) {
   const view = viewOverride || appState.engine.getPublicView(0);
   const totalPlayers = view.players.length;
 
+  if (!isStaged) {
+    pruneCardSelection(view);
+  }
+
   const modeClass =
     totalPlayers === 2 ? 'mode-1v1' : totalPlayers === 3 ? 'mode-3p' : 'mode-4p';
   const wasShaking = els.tableStage.classList.contains('is-shaking');
@@ -7828,6 +9172,8 @@ function renderAll(viewOverride = null, options = {}) {
     view.phase === 'AWAITING_TURN' &&
     view.myHand.some((c) => appState.engine.canPlayerPlayCard(0, c.id));
 
+  const comboPartnerIds = isStaged ? new Set() : getActiveComboPartnerIds(view);
+
   syncOpponents(view);
   syncStatusPills(view);
   syncPileArena(view);
@@ -7843,11 +9189,13 @@ function renderAll(viewOverride = null, options = {}) {
   }
 
   syncPlayerToolbar(view, hasPlayable);
+  syncSelectionTray(view, isStaged, comboPartnerIds);
   syncHandFan(view, {
     hiddenCardIds: options.hiddenCardIds || null,
     flipHand: Boolean(options.flipHand),
     oldHandRects: options.oldHandRects || null,
     useAuthoritativePlayability: !isStaged,
+    comboPartnerIds,
   });
 
   if (!options.suppressModals) {
@@ -8233,12 +9581,27 @@ async function playEventSequence(preView, postView, events, uiCtx, token) {
         break;
       }
 
+      case 'combo_played': {
+        showToast(`COMBO ×${event.count}!`, 'is-combo', 1750);
+        appState.lastActionText = `${event.playerName} mandou um COMBO ×${event.count}!`;
+        renderAll(staged, { suppressModals: true });
+        appState.animator.animateSkipCallout({
+          targetRect: getDiscardRect(),
+          label: `★ COMBO ×${event.count}!`,
+          variant: 'is-reverse',
+        });
+        await sleep(scaleAnimDuration(140), token);
+        break;
+      }
+
       case 'card_played': {
         const isHuman = event.playerIndex === 0;
+        const isComboCard = Number(event.comboTotal) > 1;
         const previousTop = staged.topCard ? { ...staged.topCard } : null;
         const oldHandRects = isHuman ? captureHandRects() : null;
         const sourceRect = isHuman
-          ? uiCtx.clickedCardRect ||
+          ? (uiCtx.clickedCardRects && uiCtx.clickedCardRects.get(event.card.id)) ||
+            (!isComboCard && uiCtx.clickedCardRect) ||
             (oldHandRects && oldHandRects.get(event.card.id)) ||
             getSeatCardRect(0)
           : getSeatCardRect(event.playerIndex);
@@ -8258,7 +9621,9 @@ async function playEventSequence(preView, postView, events, uiCtx, token) {
         const desc = describeCard(event.card, staged.lastSpecialPlayed);
         playedCardText = pendingMirrorLabel
           ? `${event.playerName} jogou Espelho → clonou ${pendingMirrorLabel}!`
-          : `${event.playerName} jogou ${desc}.`;
+          : isComboCard
+            ? `${event.playerName} jogou COMBO (${event.comboIndex + 1}/${event.comboTotal}): ${desc}!`
+            : `${event.playerName} jogou ${desc}.`;
         appState.lastActionText = playedCardText;
 
         // Keep previous discard card visible underneath while new card flies!
@@ -8269,7 +9634,10 @@ async function playEventSequence(preView, postView, events, uiCtx, token) {
           oldHandRects,
         });
 
-        const landingAngle = ((event.card.id.charCodeAt(event.card.id.length - 1) % 9) - 4) * 1.1;
+        const baseAngle = ((event.card.id.charCodeAt(event.card.id.length - 1) % 9) - 4) * 1.1;
+        const landingAngle = isComboCard
+          ? baseAngle + (event.comboIndex - (event.comboTotal - 1) / 2) * 5.5
+          : baseAngle;
 
         await appState.animator.flyCard({
           card: event.card,
@@ -8281,13 +9649,17 @@ async function playEventSequence(preView, postView, events, uiCtx, token) {
           endScale: 1,
           apexScale: isHuman ? 1.12 : 1.09,
           endRotation: landingAngle,
-          arcHeight: isHuman ? 48 : 56,
-          duration: isHuman ? 430 : 560,
+          arcHeight: isComboCard ? (isHuman ? 42 : 50) : isHuman ? 48 : 56,
+          duration: isComboCard ? (isHuman ? 340 : 420) : isHuman ? 430 : 560,
           lastSpecialPlayed: staged.lastSpecialPlayed,
           shimmer: Boolean(pendingMirrorLabel),
           onStart: () => {
             if (!event.wasReactive) {
-              soundEngine.playCard();
+              if (isComboCard) {
+                soundEngine.comboPlay(event.comboIndex || 0, event.comboTotal);
+              } else {
+                soundEngine.playCard();
+              }
             }
           },
           onMidFlip: () => {
@@ -8327,6 +9699,10 @@ async function playEventSequence(preView, postView, events, uiCtx, token) {
         });
 
         if (token !== appState.sessionToken) return;
+
+        if (isComboCard && event.comboIndex < event.comboTotal - 1) {
+          await sleep(scaleAnimDuration(70), token);
+        }
 
         if (pendingMirrorLabel) {
           const mirrorCallout = `◈ CLONOU: ${pendingMirrorLabel.toUpperCase()}`;
@@ -8803,7 +10179,7 @@ async function playEventSequence(preView, postView, events, uiCtx, token) {
 }
 
 async function runEngineAction(actionFn, uiCtx = {}) {
-  const { fromBot = false, clickedCardRect = null } = uiCtx;
+  const { fromBot = false, clickedCardRect = null, clickedCardRects = null } = uiCtx;
   if (!appState.engine || appState.overlayModal) return { ok: false };
   if (!fromBot && appState.isAnimating) return { ok: false };
 
@@ -8823,7 +10199,8 @@ async function runEngineAction(actionFn, uiCtx = {}) {
     return res || { ok: false };
   }
 
-  // Cancel any stale thinking indicator / timer
+  // Cancel any stale thinking indicator / selection
+  clearCardSelection();
   appState.thinkingBotIndex = null;
   appState.isAnimating = true;
   appState.lastActorWasBot = fromBot;
@@ -8840,7 +10217,7 @@ async function runEngineAction(actionFn, uiCtx = {}) {
       preView,
       postView,
       events,
-      { fromBot, clickedCardRect },
+      { fromBot, clickedCardRect, clickedCardRects },
       token
     );
   } finally {
@@ -9040,9 +10417,22 @@ async function executeBotStep(botIndex) {
       diff
     );
     if (decision === 'play' && drawn) {
-      res = await runEngineAction(() => engine.playCard(botIndex, drawn.id), {
-        fromBot: true,
-      });
+      const comboIds = buildBotComboForCard(
+        drawn,
+        botView,
+        botView.myHand,
+        appState.memory,
+        diff
+      );
+      if (comboIds.length >= 2 && engine.canPlayerPlayCombo(botIndex, comboIds)) {
+        res = await runEngineAction(() => engine.playCombo(botIndex, comboIds), {
+          fromBot: true,
+        });
+      } else {
+        res = await runEngineAction(() => engine.playCard(botIndex, drawn.id), {
+          fromBot: true,
+        });
+      }
     } else {
       const botName = engine.players[botIndex]?.name || 'Robô';
       res = await runEngineAction(
@@ -9068,7 +10458,11 @@ async function executeBotStep(botIndex) {
       appState.memory,
       diff
     );
-    if (choice.action === 'play') {
+    if (choice.action === 'play_combo' && Array.isArray(choice.cardIds)) {
+      res = await runEngineAction(() => engine.playCombo(botIndex, choice.cardIds), {
+        fromBot: true,
+      });
+    } else if (choice.action === 'play') {
       res = await runEngineAction(() => engine.playCard(botIndex, choice.cardId), {
         fromBot: true,
       });
@@ -9087,6 +10481,34 @@ async function executeBotStep(botIndex) {
     const view = appState.engine.getPublicView(0);
     syncOpponents(view);
     syncPlayerToolbar(view, false);
+  }
+}
+
+function submitSelectedCards() {
+  if (!appState.engine || appState.overlayModal || appState.isAnimating) return;
+  const ids = appState.selectedCardIds.slice();
+  if (ids.length === 0) return;
+  if (!appState.engine.canPlayerPlayCombo(0, ids)) {
+    clearCardSelection();
+    renderAll();
+    return;
+  }
+  const clickedCardRects = new Map();
+  for (const id of ids) {
+    const btn = els.handFan.querySelector(`[data-play-card="${id}"]`);
+    if (btn) clickedCardRects.set(id, btn.getBoundingClientRect());
+  }
+  const firstRect = clickedCardRects.get(ids[0]) || null;
+  if (ids.length >= 2) {
+    runEngineAction(() => appState.engine.playCombo(0, ids), {
+      clickedCardRect: firstRect,
+      clickedCardRects,
+    });
+  } else {
+    runEngineAction(() => appState.engine.playCard(0, ids[0]), {
+      clickedCardRect: firstRect,
+      clickedCardRects,
+    });
   }
 }
 
@@ -9121,8 +10543,39 @@ function bindEvents() {
 
   els.drawBtn.addEventListener('click', () => {
     if (!appState.engine || appState.overlayModal || appState.isAnimating) return;
+    clearCardSelection();
     runEngineAction(() => appState.engine.drawContinuous(0));
   });
+
+  if (els.selectionTray) {
+    els.selectionTray.addEventListener('click', (e) => {
+      if (!appState.engine || appState.overlayModal || appState.isAnimating) return;
+      if (e.target.closest('#btn-play-selected')) {
+        submitSelectedCards();
+      } else if (e.target.closest('#btn-add-combo-partners')) {
+        if (appState.selectedCardIds.length === 0) return;
+        const firstId = appState.selectedCardIds[0];
+        const partners = appState.engine.getPlayerComboPartners(0, firstId);
+        const selectedSet = new Set(appState.selectedCardIds);
+        const nextIds = [...appState.selectedCardIds];
+        for (const p of partners) {
+          if (!selectedSet.has(p.id)) {
+            nextIds.push(p.id);
+            selectedSet.add(p.id);
+          }
+        }
+        if (appState.engine.canPlayerPlayCombo(0, nextIds)) {
+          soundEngine.click();
+          appState.selectedCardIds = nextIds;
+          renderAll();
+        }
+      } else if (e.target.closest('#btn-clear-selection')) {
+        soundEngine.click();
+        clearCardSelection();
+        renderAll();
+      }
+    });
+  }
 
   els.handFan.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-play-card]');
@@ -9130,28 +10583,109 @@ function bindEvents() {
       return;
     }
     const cardId = btn.getAttribute('data-play-card');
-    if (!appState.engine.canPlayerPlayCard(0, cardId)) return;
-    const clickedCardRect = btn.getBoundingClientRect();
-    runEngineAction(() => appState.engine.playCard(0, cardId), {
-      clickedCardRect,
-    });
+    const view = appState.engine.getPublicView(0);
+    const card = view.myHand.find((c) => c.id === cardId);
+    if (!card) return;
+
+    const alreadyIdx = appState.selectedCardIds.indexOf(cardId);
+    if (alreadyIdx !== -1) {
+      // Second tap on the single selected card plays it immediately
+      if (appState.selectedCardIds.length === 1) {
+        submitSelectedCards();
+        return;
+      }
+      // In a multi-card combo, tapping an already-selected card removes it cleanly
+      soundEngine.click();
+      const remaining = appState.selectedCardIds.filter((id) => id !== cardId);
+      if (remaining.length > 0 && appState.engine.canPlayerPlayCombo(0, remaining)) {
+        appState.selectedCardIds = remaining;
+      } else {
+        appState.selectedCardIds = [];
+      }
+      renderAll();
+      return;
+    }
+
+    // Check if card can extend the active combo selection
+    if (appState.selectedCardIds.length >= 1) {
+      const candidate = [...appState.selectedCardIds, cardId];
+      if (appState.engine.canPlayerPlayCombo(0, candidate)) {
+        soundEngine.click();
+        appState.inspectedCardId = null;
+        appState.selectedCardIds = candidate;
+        renderAll();
+        try {
+          btn.scrollIntoView({ behavior: isReducedMotion() ? 'auto' : 'smooth', inline: 'nearest', block: 'nearest' });
+        } catch {
+          // ignore
+        }
+        return;
+      }
+    }
+
+    // Fresh tap on a playable card
+    if (appState.engine.canPlayerPlayCard(0, cardId)) {
+      const partners = appState.engine.getPlayerComboPartners(0, cardId);
+      const shouldStage = isTouchOrCompactViewport() || partners.length > 0;
+      if (shouldStage) {
+        soundEngine.click();
+        appState.inspectedCardId = null;
+        appState.selectedCardIds = [cardId];
+        renderAll();
+        try {
+          btn.scrollIntoView({ behavior: isReducedMotion() ? 'auto' : 'smooth', inline: 'nearest', block: 'nearest' });
+        } catch {
+          // ignore
+        }
+        return;
+      }
+
+      const clickedCardRect = btn.getBoundingClientRect();
+      runEngineAction(() => appState.engine.playCard(0, cardId), {
+        clickedCardRect,
+      });
+      return;
+    }
+
+    // Tapping an unplayable card inspects it so the player can read its effect/reason comfortably
+    soundEngine.click();
+    appState.selectedCardIds = [];
+    appState.inspectedCardId = appState.inspectedCardId === cardId ? null : cardId;
+    renderAll();
+    if (appState.inspectedCardId) {
+      try {
+        btn.scrollIntoView({ behavior: isReducedMotion() ? 'auto' : 'smooth', inline: 'nearest', block: 'nearest' });
+      } catch {
+        // ignore
+      }
+    }
   });
 
   els.playerToolbar.addEventListener('click', (e) => {
     if (!appState.engine || appState.overlayModal || appState.isAnimating) return;
     if (e.target.closest('#btn-accept-draw')) {
+      clearCardSelection();
       runEngineAction(() => appState.engine.acceptPendingDraw(0));
     } else if (e.target.closest('#btn-draw-continuous')) {
+      clearCardSelection();
       runEngineAction(() => appState.engine.drawContinuous(0));
     } else if (e.target.closest('#btn-play-drawn')) {
       const drawnId = appState.engine.state.drawnPlayableCardId;
       if (!drawnId) return;
+      if (
+        appState.selectedCardIds.length >= 2 &&
+        appState.selectedCardIds[0] === drawnId
+      ) {
+        submitSelectedCards();
+        return;
+      }
       const btn = els.handFan.querySelector(`[data-play-card="${drawnId}"]`);
       const clickedCardRect = btn ? btn.getBoundingClientRect() : null;
       runEngineAction(() => appState.engine.playCard(0, drawnId), {
         clickedCardRect,
       });
     } else if (e.target.closest('#btn-pass-drawn')) {
+      clearCardSelection();
       runEngineAction(() => {
         const out = appState.engine.passAfterDraw(0);
         if (out && out.ok) {
@@ -9185,6 +10719,13 @@ function bindEvents() {
     if (modeBtn) {
       soundEngine.click();
       appState.draftConfig.mode = modeBtn.getAttribute('data-set-mode');
+      renderCurrentModal();
+      return;
+    }
+
+    if (t.closest('#toggle-combos')) {
+      soundEngine.click();
+      appState.draftConfig.combos = appState.draftConfig.combos === false;
       renderCurrentModal();
       return;
     }

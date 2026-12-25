@@ -1,4 +1,5 @@
 import {
+  buildBotComboForCard,
   chooseColor,
   chooseDrawnDecision,
   chooseGiftPayload,
@@ -8,6 +9,7 @@ import {
 import { BotMemory } from '../ai/botMemory.js';
 import { soundEngine } from '../audio/soundEngine.js';
 import {
+  CARD_GUIDE_META,
   CARD_SHORT_PT,
   COLOR_HEX,
   COLOR_LABELS_PT,
@@ -45,6 +47,10 @@ import {
   scaleAnimDuration,
 } from './pacing.js';
 
+const CARD_SUMMARY_BY_TYPE = Object.fromEntries(
+  CARD_GUIDE_META.map((m) => [m.type, m.summary])
+);
+
 const ARENA_COLOR_GLOW = {
   red: 'rgba(229, 37, 33, 0.24)',
   yellow: 'rgba(245, 183, 0, 0.24)',
@@ -66,6 +72,8 @@ const appState = {
   pendingDealBannerText: null,
   guideTab: 'new',
   giftDraft: null,
+  selectedCardIds: [],
+  inspectedCardId: null,
   matchRecorded: false,
   overlayModal: null, // 'setup' | 'guide' | 'stats' | null
   isAnimating: false,
@@ -101,6 +109,7 @@ const els = {
   discardWrap: document.getElementById('discard-wrap'),
   actionBanner: document.getElementById('action-banner'),
   playerToolbar: document.getElementById('player-toolbar'),
+  selectionTray: document.getElementById('selection-tray'),
   handScroll: document.getElementById('hand-scroll'),
   handFan: document.getElementById('hand-fan'),
   fxFlightLayer: document.getElementById('fx-flight-layer'),
@@ -214,6 +223,8 @@ function cancelAllAsyncWork({ bumpSession = true, clearToasts = true } = {}) {
   appState.pendingDealBannerText = null;
   appState.thinkingBotIndex = null;
   appState.captureBuffer = null;
+  appState.selectedCardIds = [];
+  appState.inspectedCardId = null;
 
   if (els.tableStage) {
     els.tableStage.classList.remove('is-shaking');
@@ -677,7 +688,10 @@ function syncStatusPills(view) {
       `status-chip bomb-chip${isCrit ? ' is-critical' : ''}`
     );
     bombChip.classList.toggle('is-critical', isCrit);
-    const bombHtml = `Bomba +6: <strong>${view.bomb.count}</strong> • Desarme: 7/8/9 ${COLOR_LABELS_PT[view.activeColor]} ou Curinga`;
+    const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 480;
+    const bombHtml = isNarrow
+      ? `Bomba +6: <strong>${view.bomb.count}</strong> • 7/8/9 ${COLOR_LABELS_PT[view.activeColor]} / Curinga`
+      : `Bomba +6: <strong>${view.bomb.count}</strong> • Desarme: 7/8/9 ${COLOR_LABELS_PT[view.activeColor]} ou Curinga`;
     if (bombChip.innerHTML !== bombHtml) {
       bombChip.innerHTML = bombHtml;
     }
@@ -858,9 +872,227 @@ function syncPlayerToolbar(view, hasPlayable) {
   }
 }
 
+function isTouchOrCompactViewport() {
+  if (typeof window === 'undefined') return false;
+  if (window.innerWidth <= 820) return true;
+  if (typeof window.matchMedia === 'function') {
+    try {
+      return window.matchMedia('(pointer: coarse)').matches;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+function clearCardSelection() {
+  appState.selectedCardIds = [];
+  appState.inspectedCardId = null;
+}
+
+function pruneCardSelection(view) {
+  if (!view || !appState.engine || appState.isAnimating || appState.overlayModal) {
+    appState.selectedCardIds = [];
+    appState.inspectedCardId = null;
+    return;
+  }
+  const handIds = new Set(view.myHand.map((c) => c.id));
+  if (appState.inspectedCardId && !handIds.has(appState.inspectedCardId)) {
+    appState.inspectedCardId = null;
+  }
+  if (appState.selectedCardIds.length > 0) {
+    const filtered = appState.selectedCardIds.filter((id) => handIds.has(id));
+    if (
+      filtered.length === 0 ||
+      !appState.engine.canPlayerPlayCombo(0, filtered)
+    ) {
+      appState.selectedCardIds = [];
+    } else {
+      appState.selectedCardIds = filtered;
+    }
+  }
+}
+
+function getActiveComboPartnerIds(view) {
+  const partnerIds = new Set();
+  if (
+    !view ||
+    !appState.engine ||
+    appState.isAnimating ||
+    appState.overlayModal ||
+    view.config?.combos === false ||
+    appState.selectedCardIds.length === 0
+  ) {
+    return partnerIds;
+  }
+  const firstId = appState.selectedCardIds[0];
+  const partners = appState.engine.getPlayerComboPartners(0, firstId);
+  const selectedSet = new Set(appState.selectedCardIds);
+  for (const p of partners) {
+    if (!selectedSet.has(p.id)) {
+      partnerIds.add(p.id);
+    }
+  }
+  return partnerIds;
+}
+
+function getUnplayableReason(card, view) {
+  if (!card || !view) return 'Não jogável agora.';
+  if (view.currentPlayerIndex !== 0) {
+    const who = view.players[view.currentPlayerIndex]?.name || 'o robô';
+    return `Aguarde a vez de ${who}.`;
+  }
+  if (view.phase === 'AWAITING_DRAWN_DECISION') {
+    return 'Jogue a carta destacada (ou combine iguais) ou passe a vez.';
+  }
+  if (view.pendingDraw > 0) {
+    return view.config?.stacking
+      ? `Ataque +${view.pendingDraw} ativo: só empilhe ${view.pendingDrawType === 'wild4' ? '+4' : '+2/+4'}, use Escudo ou compre.`
+      : `Compra +${view.pendingDraw} pendente: use Escudo ou aceite a compra.`;
+  }
+  if (view.colorLock && view.colorLock.turnsRemaining > 0) {
+    return `Mesa trancada em ${COLOR_LABELS_PT[view.colorLock.color]} — só cartas dessa cor ou Curingas.`;
+  }
+  return `Combine com a cor ${COLOR_LABELS_PT[view.activeColor]} ou com o símbolo da carta do topo.`;
+}
+
+function describeComboEffect(cards) {
+  if (!cards || cards.length < 2) return '';
+  const type = cards[0].type;
+  const n = cards.length;
+  const last = cards[cards.length - 1];
+  const colorHint =
+    !last.isWild && COLOR_LABELS_PT[last.color]
+      ? `Cor final: ${COLOR_LABELS_PT[last.color]}`
+      : 'Você escolhe a cor';
+  if (type === 'draw2') return `Acumula +${2 * n} cartas! • ${colorHint}`;
+  if (type === 'wild4') return `Acumula +${4 * n} cartas! • ${colorHint}`;
+  if (type === 'skip') return `Pula ${n} turno(s)! • ${colorHint}`;
+  if (type === 'reverse') return `Inverte ${n}x! • ${colorHint}`;
+  if (type === 'storm') return `Limpa todas as cores das Tormentas juntas!`;
+  if (type === 'bomb') return `Arma Bomba +6! • ${colorHint}`;
+  return `Descarta ${n} cartas iguais de uma vez • ${colorHint}`;
+}
+
+function syncSelectionTray(view, isStaged, comboPartnerIds) {
+  if (!els.selectionTray) return;
+  if (
+    isStaged ||
+    appState.isAnimating ||
+    appState.isDealing ||
+    appState.overlayModal
+  ) {
+    els.selectionTray.className = 'selection-tray is-hidden';
+    els.selectionTray.innerHTML = '';
+    return;
+  }
+
+  if (appState.selectedCardIds.length > 0) {
+    const selectedCards = appState.selectedCardIds
+      .map((id) => view.myHand.find((c) => c.id === id))
+      .filter(Boolean);
+
+    if (selectedCards.length === 0) {
+      els.selectionTray.className = 'selection-tray is-hidden';
+      els.selectionTray.innerHTML = '';
+      return;
+    }
+
+    const isCombo = selectedCards.length >= 2;
+    const hasMorePartners = comboPartnerIds.size > 0;
+    const first = selectedCards[0];
+
+    let titleHtml = '';
+    let subText = '';
+    let playBtnLabel = '';
+    let playBtnClass = 'gold';
+
+    if (isCombo) {
+      const seqLabel = selectedCards
+        .map((c) => describeCard(c, view.lastSpecialPlayed))
+        .join(' → ');
+      titleHtml = `<span class="combo-pill">COMBO ×${selectedCards.length}</span>${escapeHtml(seqLabel)}`;
+      subText = hasMorePartners
+        ? `${describeComboEffect(selectedCards)} • Toque nas cartas verdes (+) para ampliar!`
+        : describeComboEffect(selectedCards);
+      playBtnLabel = `Jogar Combo (×${selectedCards.length})`;
+      playBtnClass = 'emerald';
+    } else {
+      titleHtml = escapeHtml(describeCard(first, view.lastSpecialPlayed));
+      const baseSummary =
+        CARD_SUMMARY_BY_TYPE[first.type] ||
+        `Carta ${first.value} (${COLOR_LABELS_PT[first.color]}).`;
+      subText = hasMorePartners
+        ? `${baseSummary} • Toque nas cartas em verde (+) para fazer Combo!`
+        : `${baseSummary} • Toque de novo ou em Jogar.`;
+      playBtnLabel = 'Jogar';
+    }
+
+    const addComboBtn = hasMorePartners
+      ? `<button type="button" class="btn-action secondary btn-combo-add" id="btn-add-combo-partners">+ Combar (+${comboPartnerIds.size})</button>`
+      : '';
+
+    const html = `
+      <div class="selection-copy">
+        <div class="selection-title">${titleHtml}</div>
+        <div class="selection-sub">${escapeHtml(subText)}</div>
+      </div>
+      <div class="selection-actions">
+        ${addComboBtn}
+        <button type="button" class="btn-action ${playBtnClass}" id="btn-play-selected">${escapeHtml(playBtnLabel)}</button>
+        <button type="button" class="btn-tray-clear" id="btn-clear-selection" aria-label="Cancelar seleção" title="Cancelar seleção">×</button>
+      </div>
+    `;
+
+    els.selectionTray.className = `selection-tray${isCombo ? ' is-combo-ready' : ''}`;
+    if (els.selectionTray.dataset.rendered !== html) {
+      els.selectionTray.dataset.rendered = html;
+      els.selectionTray.innerHTML = html;
+    }
+    return;
+  }
+
+  if (appState.inspectedCardId) {
+    const card = view.myHand.find((c) => c.id === appState.inspectedCardId);
+    if (card) {
+      const summary = CARD_SUMMARY_BY_TYPE[card.type]
+        ? `${CARD_SUMMARY_BY_TYPE[card.type]} `
+        : '';
+      const reason = getUnplayableReason(card, view);
+      const html = `
+        <div class="selection-copy">
+          <div class="selection-title">${escapeHtml(describeCard(card, view.lastSpecialPlayed))}</div>
+          <div class="selection-sub">${escapeHtml(`${summary}${reason}`)}</div>
+        </div>
+        <div class="selection-actions">
+          <button type="button" class="btn-tray-clear" id="btn-clear-selection" aria-label="Fechar dica" title="Fechar">×</button>
+        </div>
+      `;
+      els.selectionTray.className = 'selection-tray is-info-only';
+      if (els.selectionTray.dataset.rendered !== html) {
+        els.selectionTray.dataset.rendered = html;
+        els.selectionTray.innerHTML = html;
+      }
+      return;
+    }
+  }
+
+  els.selectionTray.className = 'selection-tray is-hidden';
+  if (els.selectionTray.dataset.rendered) {
+    els.selectionTray.dataset.rendered = '';
+    els.selectionTray.innerHTML = '';
+  }
+}
+
 function syncHandFan(
   view,
-  { hiddenCardIds = null, flipHand = false, oldHandRects = null, useAuthoritativePlayability = true } = {}
+  {
+    hiddenCardIds = null,
+    flipHand = false,
+    oldHandRects = null,
+    useAuthoritativePlayability = true,
+    comboPartnerIds = new Set(),
+  } = {}
 ) {
   if (!els.handFan) return;
   const densityClass =
@@ -885,6 +1117,9 @@ function syncHandFan(
     }
   }
 
+  const selectedOrderMap = new Map();
+  appState.selectedCardIds.forEach((id, idx) => selectedOrderMap.set(id, idx + 1));
+
   view.myHand.forEach((card, index) => {
     const playable =
       useAuthoritativePlayability &&
@@ -896,6 +1131,10 @@ function syncHandFan(
       view.phase === 'AWAITING_DRAWN_DECISION' &&
       card.id === view.drawnPlayableCardId;
     const isHidden = Boolean(hiddenCardIds && hiddenCardIds.has(card.id));
+    const selectedOrder = selectedOrderMap.get(card.id) || 0;
+    const isSelected = selectedOrder > 0;
+    const isComboPartner = !isSelected && comboPartnerIds.has(card.id);
+    const isInspected = !isSelected && appState.inspectedCardId === card.id;
 
     let btn = existingById.get(card.id);
     if (!btn) {
@@ -918,12 +1157,42 @@ function syncHandFan(
     }
 
     btn.classList.toggle('hand-card-btn', true);
-    btn.classList.toggle('is-playable', Boolean(playable || isDrawnHighlight));
-    btn.classList.toggle('is-drawn-highlight', Boolean(isDrawnHighlight));
-    btn.classList.toggle('is-dimmed', !playable && !isDrawnHighlight);
+    btn.classList.toggle('is-playable', Boolean(playable || isDrawnHighlight || isComboPartner));
+    btn.classList.toggle('is-drawn-highlight', Boolean(isDrawnHighlight && !isSelected));
+    btn.classList.toggle('is-selected', isSelected);
+    btn.classList.toggle('is-combo-partner', isComboPartner);
+    btn.classList.toggle('is-inspected', isInspected);
+    btn.classList.toggle(
+      'is-dimmed',
+      !playable && !isDrawnHighlight && !isComboPartner && !isSelected && !isInspected
+    );
     btn.classList.toggle('is-flight-hidden', isHidden);
 
-    if (playable) {
+    let orderBadge = btn.querySelector('.combo-order-badge');
+    if (isSelected && (appState.selectedCardIds.length >= 2 || comboPartnerIds.size > 0)) {
+      if (!orderBadge) {
+        orderBadge = document.createElement('span');
+        orderBadge.className = 'combo-order-badge';
+        btn.appendChild(orderBadge);
+      }
+      orderBadge.textContent = String(selectedOrder);
+    } else if (orderBadge) {
+      orderBadge.remove();
+    }
+
+    let partnerBadge = btn.querySelector('.combo-partner-badge');
+    if (isComboPartner) {
+      if (!partnerBadge) {
+        partnerBadge = document.createElement('span');
+        partnerBadge.className = 'combo-partner-badge';
+        partnerBadge.textContent = '+';
+        btn.appendChild(partnerBadge);
+      }
+    } else if (partnerBadge) {
+      partnerBadge.remove();
+    }
+
+    if (playable || isComboPartner) {
       btn.removeAttribute('aria-disabled');
     } else {
       btn.setAttribute('aria-disabled', 'true');
@@ -946,6 +1215,10 @@ function renderAll(viewOverride = null, options = {}) {
   const view = viewOverride || appState.engine.getPublicView(0);
   const totalPlayers = view.players.length;
 
+  if (!isStaged) {
+    pruneCardSelection(view);
+  }
+
   const modeClass =
     totalPlayers === 2 ? 'mode-1v1' : totalPlayers === 3 ? 'mode-3p' : 'mode-4p';
   const wasShaking = els.tableStage.classList.contains('is-shaking');
@@ -963,6 +1236,8 @@ function renderAll(viewOverride = null, options = {}) {
     view.phase === 'AWAITING_TURN' &&
     view.myHand.some((c) => appState.engine.canPlayerPlayCard(0, c.id));
 
+  const comboPartnerIds = isStaged ? new Set() : getActiveComboPartnerIds(view);
+
   syncOpponents(view);
   syncStatusPills(view);
   syncPileArena(view);
@@ -978,11 +1253,13 @@ function renderAll(viewOverride = null, options = {}) {
   }
 
   syncPlayerToolbar(view, hasPlayable);
+  syncSelectionTray(view, isStaged, comboPartnerIds);
   syncHandFan(view, {
     hiddenCardIds: options.hiddenCardIds || null,
     flipHand: Boolean(options.flipHand),
     oldHandRects: options.oldHandRects || null,
     useAuthoritativePlayability: !isStaged,
+    comboPartnerIds,
   });
 
   if (!options.suppressModals) {
@@ -1368,12 +1645,27 @@ async function playEventSequence(preView, postView, events, uiCtx, token) {
         break;
       }
 
+      case 'combo_played': {
+        showToast(`COMBO ×${event.count}!`, 'is-combo', 1750);
+        appState.lastActionText = `${event.playerName} mandou um COMBO ×${event.count}!`;
+        renderAll(staged, { suppressModals: true });
+        appState.animator.animateSkipCallout({
+          targetRect: getDiscardRect(),
+          label: `★ COMBO ×${event.count}!`,
+          variant: 'is-reverse',
+        });
+        await sleep(scaleAnimDuration(140), token);
+        break;
+      }
+
       case 'card_played': {
         const isHuman = event.playerIndex === 0;
+        const isComboCard = Number(event.comboTotal) > 1;
         const previousTop = staged.topCard ? { ...staged.topCard } : null;
         const oldHandRects = isHuman ? captureHandRects() : null;
         const sourceRect = isHuman
-          ? uiCtx.clickedCardRect ||
+          ? (uiCtx.clickedCardRects && uiCtx.clickedCardRects.get(event.card.id)) ||
+            (!isComboCard && uiCtx.clickedCardRect) ||
             (oldHandRects && oldHandRects.get(event.card.id)) ||
             getSeatCardRect(0)
           : getSeatCardRect(event.playerIndex);
@@ -1393,7 +1685,9 @@ async function playEventSequence(preView, postView, events, uiCtx, token) {
         const desc = describeCard(event.card, staged.lastSpecialPlayed);
         playedCardText = pendingMirrorLabel
           ? `${event.playerName} jogou Espelho → clonou ${pendingMirrorLabel}!`
-          : `${event.playerName} jogou ${desc}.`;
+          : isComboCard
+            ? `${event.playerName} jogou COMBO (${event.comboIndex + 1}/${event.comboTotal}): ${desc}!`
+            : `${event.playerName} jogou ${desc}.`;
         appState.lastActionText = playedCardText;
 
         // Keep previous discard card visible underneath while new card flies!
@@ -1404,7 +1698,10 @@ async function playEventSequence(preView, postView, events, uiCtx, token) {
           oldHandRects,
         });
 
-        const landingAngle = ((event.card.id.charCodeAt(event.card.id.length - 1) % 9) - 4) * 1.1;
+        const baseAngle = ((event.card.id.charCodeAt(event.card.id.length - 1) % 9) - 4) * 1.1;
+        const landingAngle = isComboCard
+          ? baseAngle + (event.comboIndex - (event.comboTotal - 1) / 2) * 5.5
+          : baseAngle;
 
         await appState.animator.flyCard({
           card: event.card,
@@ -1416,13 +1713,17 @@ async function playEventSequence(preView, postView, events, uiCtx, token) {
           endScale: 1,
           apexScale: isHuman ? 1.12 : 1.09,
           endRotation: landingAngle,
-          arcHeight: isHuman ? 48 : 56,
-          duration: isHuman ? 430 : 560,
+          arcHeight: isComboCard ? (isHuman ? 42 : 50) : isHuman ? 48 : 56,
+          duration: isComboCard ? (isHuman ? 340 : 420) : isHuman ? 430 : 560,
           lastSpecialPlayed: staged.lastSpecialPlayed,
           shimmer: Boolean(pendingMirrorLabel),
           onStart: () => {
             if (!event.wasReactive) {
-              soundEngine.playCard();
+              if (isComboCard) {
+                soundEngine.comboPlay(event.comboIndex || 0, event.comboTotal);
+              } else {
+                soundEngine.playCard();
+              }
             }
           },
           onMidFlip: () => {
@@ -1462,6 +1763,10 @@ async function playEventSequence(preView, postView, events, uiCtx, token) {
         });
 
         if (token !== appState.sessionToken) return;
+
+        if (isComboCard && event.comboIndex < event.comboTotal - 1) {
+          await sleep(scaleAnimDuration(70), token);
+        }
 
         if (pendingMirrorLabel) {
           const mirrorCallout = `◈ CLONOU: ${pendingMirrorLabel.toUpperCase()}`;
@@ -1938,7 +2243,7 @@ async function playEventSequence(preView, postView, events, uiCtx, token) {
 }
 
 async function runEngineAction(actionFn, uiCtx = {}) {
-  const { fromBot = false, clickedCardRect = null } = uiCtx;
+  const { fromBot = false, clickedCardRect = null, clickedCardRects = null } = uiCtx;
   if (!appState.engine || appState.overlayModal) return { ok: false };
   if (!fromBot && appState.isAnimating) return { ok: false };
 
@@ -1958,7 +2263,8 @@ async function runEngineAction(actionFn, uiCtx = {}) {
     return res || { ok: false };
   }
 
-  // Cancel any stale thinking indicator / timer
+  // Cancel any stale thinking indicator / selection
+  clearCardSelection();
   appState.thinkingBotIndex = null;
   appState.isAnimating = true;
   appState.lastActorWasBot = fromBot;
@@ -1975,7 +2281,7 @@ async function runEngineAction(actionFn, uiCtx = {}) {
       preView,
       postView,
       events,
-      { fromBot, clickedCardRect },
+      { fromBot, clickedCardRect, clickedCardRects },
       token
     );
   } finally {
@@ -2175,9 +2481,22 @@ async function executeBotStep(botIndex) {
       diff
     );
     if (decision === 'play' && drawn) {
-      res = await runEngineAction(() => engine.playCard(botIndex, drawn.id), {
-        fromBot: true,
-      });
+      const comboIds = buildBotComboForCard(
+        drawn,
+        botView,
+        botView.myHand,
+        appState.memory,
+        diff
+      );
+      if (comboIds.length >= 2 && engine.canPlayerPlayCombo(botIndex, comboIds)) {
+        res = await runEngineAction(() => engine.playCombo(botIndex, comboIds), {
+          fromBot: true,
+        });
+      } else {
+        res = await runEngineAction(() => engine.playCard(botIndex, drawn.id), {
+          fromBot: true,
+        });
+      }
     } else {
       const botName = engine.players[botIndex]?.name || 'Robô';
       res = await runEngineAction(
@@ -2203,7 +2522,11 @@ async function executeBotStep(botIndex) {
       appState.memory,
       diff
     );
-    if (choice.action === 'play') {
+    if (choice.action === 'play_combo' && Array.isArray(choice.cardIds)) {
+      res = await runEngineAction(() => engine.playCombo(botIndex, choice.cardIds), {
+        fromBot: true,
+      });
+    } else if (choice.action === 'play') {
       res = await runEngineAction(() => engine.playCard(botIndex, choice.cardId), {
         fromBot: true,
       });
@@ -2222,6 +2545,34 @@ async function executeBotStep(botIndex) {
     const view = appState.engine.getPublicView(0);
     syncOpponents(view);
     syncPlayerToolbar(view, false);
+  }
+}
+
+function submitSelectedCards() {
+  if (!appState.engine || appState.overlayModal || appState.isAnimating) return;
+  const ids = appState.selectedCardIds.slice();
+  if (ids.length === 0) return;
+  if (!appState.engine.canPlayerPlayCombo(0, ids)) {
+    clearCardSelection();
+    renderAll();
+    return;
+  }
+  const clickedCardRects = new Map();
+  for (const id of ids) {
+    const btn = els.handFan.querySelector(`[data-play-card="${id}"]`);
+    if (btn) clickedCardRects.set(id, btn.getBoundingClientRect());
+  }
+  const firstRect = clickedCardRects.get(ids[0]) || null;
+  if (ids.length >= 2) {
+    runEngineAction(() => appState.engine.playCombo(0, ids), {
+      clickedCardRect: firstRect,
+      clickedCardRects,
+    });
+  } else {
+    runEngineAction(() => appState.engine.playCard(0, ids[0]), {
+      clickedCardRect: firstRect,
+      clickedCardRects,
+    });
   }
 }
 
@@ -2256,8 +2607,39 @@ function bindEvents() {
 
   els.drawBtn.addEventListener('click', () => {
     if (!appState.engine || appState.overlayModal || appState.isAnimating) return;
+    clearCardSelection();
     runEngineAction(() => appState.engine.drawContinuous(0));
   });
+
+  if (els.selectionTray) {
+    els.selectionTray.addEventListener('click', (e) => {
+      if (!appState.engine || appState.overlayModal || appState.isAnimating) return;
+      if (e.target.closest('#btn-play-selected')) {
+        submitSelectedCards();
+      } else if (e.target.closest('#btn-add-combo-partners')) {
+        if (appState.selectedCardIds.length === 0) return;
+        const firstId = appState.selectedCardIds[0];
+        const partners = appState.engine.getPlayerComboPartners(0, firstId);
+        const selectedSet = new Set(appState.selectedCardIds);
+        const nextIds = [...appState.selectedCardIds];
+        for (const p of partners) {
+          if (!selectedSet.has(p.id)) {
+            nextIds.push(p.id);
+            selectedSet.add(p.id);
+          }
+        }
+        if (appState.engine.canPlayerPlayCombo(0, nextIds)) {
+          soundEngine.click();
+          appState.selectedCardIds = nextIds;
+          renderAll();
+        }
+      } else if (e.target.closest('#btn-clear-selection')) {
+        soundEngine.click();
+        clearCardSelection();
+        renderAll();
+      }
+    });
+  }
 
   els.handFan.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-play-card]');
@@ -2265,28 +2647,109 @@ function bindEvents() {
       return;
     }
     const cardId = btn.getAttribute('data-play-card');
-    if (!appState.engine.canPlayerPlayCard(0, cardId)) return;
-    const clickedCardRect = btn.getBoundingClientRect();
-    runEngineAction(() => appState.engine.playCard(0, cardId), {
-      clickedCardRect,
-    });
+    const view = appState.engine.getPublicView(0);
+    const card = view.myHand.find((c) => c.id === cardId);
+    if (!card) return;
+
+    const alreadyIdx = appState.selectedCardIds.indexOf(cardId);
+    if (alreadyIdx !== -1) {
+      // Second tap on the single selected card plays it immediately
+      if (appState.selectedCardIds.length === 1) {
+        submitSelectedCards();
+        return;
+      }
+      // In a multi-card combo, tapping an already-selected card removes it cleanly
+      soundEngine.click();
+      const remaining = appState.selectedCardIds.filter((id) => id !== cardId);
+      if (remaining.length > 0 && appState.engine.canPlayerPlayCombo(0, remaining)) {
+        appState.selectedCardIds = remaining;
+      } else {
+        appState.selectedCardIds = [];
+      }
+      renderAll();
+      return;
+    }
+
+    // Check if card can extend the active combo selection
+    if (appState.selectedCardIds.length >= 1) {
+      const candidate = [...appState.selectedCardIds, cardId];
+      if (appState.engine.canPlayerPlayCombo(0, candidate)) {
+        soundEngine.click();
+        appState.inspectedCardId = null;
+        appState.selectedCardIds = candidate;
+        renderAll();
+        try {
+          btn.scrollIntoView({ behavior: isReducedMotion() ? 'auto' : 'smooth', inline: 'nearest', block: 'nearest' });
+        } catch {
+          // ignore
+        }
+        return;
+      }
+    }
+
+    // Fresh tap on a playable card
+    if (appState.engine.canPlayerPlayCard(0, cardId)) {
+      const partners = appState.engine.getPlayerComboPartners(0, cardId);
+      const shouldStage = isTouchOrCompactViewport() || partners.length > 0;
+      if (shouldStage) {
+        soundEngine.click();
+        appState.inspectedCardId = null;
+        appState.selectedCardIds = [cardId];
+        renderAll();
+        try {
+          btn.scrollIntoView({ behavior: isReducedMotion() ? 'auto' : 'smooth', inline: 'nearest', block: 'nearest' });
+        } catch {
+          // ignore
+        }
+        return;
+      }
+
+      const clickedCardRect = btn.getBoundingClientRect();
+      runEngineAction(() => appState.engine.playCard(0, cardId), {
+        clickedCardRect,
+      });
+      return;
+    }
+
+    // Tapping an unplayable card inspects it so the player can read its effect/reason comfortably
+    soundEngine.click();
+    appState.selectedCardIds = [];
+    appState.inspectedCardId = appState.inspectedCardId === cardId ? null : cardId;
+    renderAll();
+    if (appState.inspectedCardId) {
+      try {
+        btn.scrollIntoView({ behavior: isReducedMotion() ? 'auto' : 'smooth', inline: 'nearest', block: 'nearest' });
+      } catch {
+        // ignore
+      }
+    }
   });
 
   els.playerToolbar.addEventListener('click', (e) => {
     if (!appState.engine || appState.overlayModal || appState.isAnimating) return;
     if (e.target.closest('#btn-accept-draw')) {
+      clearCardSelection();
       runEngineAction(() => appState.engine.acceptPendingDraw(0));
     } else if (e.target.closest('#btn-draw-continuous')) {
+      clearCardSelection();
       runEngineAction(() => appState.engine.drawContinuous(0));
     } else if (e.target.closest('#btn-play-drawn')) {
       const drawnId = appState.engine.state.drawnPlayableCardId;
       if (!drawnId) return;
+      if (
+        appState.selectedCardIds.length >= 2 &&
+        appState.selectedCardIds[0] === drawnId
+      ) {
+        submitSelectedCards();
+        return;
+      }
       const btn = els.handFan.querySelector(`[data-play-card="${drawnId}"]`);
       const clickedCardRect = btn ? btn.getBoundingClientRect() : null;
       runEngineAction(() => appState.engine.playCard(0, drawnId), {
         clickedCardRect,
       });
     } else if (e.target.closest('#btn-pass-drawn')) {
+      clearCardSelection();
       runEngineAction(() => {
         const out = appState.engine.passAfterDraw(0);
         if (out && out.ok) {
@@ -2320,6 +2783,13 @@ function bindEvents() {
     if (modeBtn) {
       soundEngine.click();
       appState.draftConfig.mode = modeBtn.getAttribute('data-set-mode');
+      renderCurrentModal();
+      return;
+    }
+
+    if (t.closest('#toggle-combos')) {
+      soundEngine.click();
+      appState.draftConfig.combos = appState.draftConfig.combos === false;
       renderCurrentModal();
       return;
     }

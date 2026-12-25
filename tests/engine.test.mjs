@@ -470,7 +470,9 @@ function runSimulatedGame(difficulties, seed) {
       }
     } else if (s.phase === 'AWAITING_TURN') {
       const act = chooseTurnAction(pub, pub.myHand, mem, diff, rng);
-      if (act.action === 'play') {
+      if (act.action === 'play_combo') {
+        assert.equal(engine.playCombo(actor, act.cardIds).ok, true);
+      } else if (act.action === 'play') {
         assert.equal(engine.playCard(actor, act.cardId).ok, true);
       } else if (act.action === 'accept_draw') {
         assert.equal(engine.acceptPendingDraw(actor).ok, true);

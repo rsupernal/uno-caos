@@ -15,12 +15,13 @@ import { escapeHtml, renderCardHTML } from './cardRenderer.js';
 
 export function renderSetupModalBody(draftConfig) {
   const newCardsMeta = CARD_GUIDE_META.filter((m) => m.category === 'new');
+  const combosOn = draftConfig.combos !== false;
 
   return `
     <div class="setup-hero">
       <div>
-        <h3 style="margin:0;font-family:var(--font-display);font-size:1.25rem;">Monte sua mesa e escolha o nível dos robôs</h3>
-        <p>Compra contínua até carta jogável • 100% justo (a IA nunca vê sua mão) • Empilhamento e 7 cartas inéditas configuráveis.</p>
+        <h3 style="margin:0;font-family:var(--font-display);font-size:1.2rem;line-height:1.25;">Monte sua mesa e escolha o nível dos robôs</h3>
+        <p>Compra contínua • Combo de cartas iguais • IA 100% justa • 7 cartas inéditas configuráveis.</p>
       </div>
       <div class="setup-hero-cards">
         ${renderCardHTML({ color: 'wild', type: 'shield', value: null, isWild: true }, { size: 'sm' })}
@@ -30,7 +31,7 @@ export function renderSetupModalBody(draftConfig) {
 
     <div class="field-group">
       <div class="field-label"><span>Adversários (Robôs)</span></div>
-      <div class="seg-row">
+      <div class="seg-row seg-row-bots">
         ${[1, 2, 3]
           .map(
             (n) => `
@@ -45,7 +46,7 @@ export function renderSetupModalBody(draftConfig) {
 
     <div class="field-group">
       <div class="field-label"><span>Dificuldade da IA</span></div>
-      <div class="seg-row">
+      <div class="seg-row seg-row-diff">
         ${DIFFICULTY_ORDER.map((id) => {
           const d = DIFFICULTIES[id];
           return `
@@ -59,13 +60,13 @@ export function renderSetupModalBody(draftConfig) {
 
     <div class="field-group">
       <div class="field-label"><span>Modo de Jogo</span></div>
-      <div class="seg-row">
+      <div class="seg-row seg-row-mode">
         ${Object.values(GAME_MODES)
           .map(
             (m) => `
           <button type="button" class="seg-btn ${draftConfig.mode === m.id ? 'is-selected' : ''}" data-set-mode="${m.id}" id="setup-mode-${m.id}">
             <strong>${escapeHtml(m.label)}</strong>
-            <span>${m.targetScore ? `Vence quem somar ${m.targetScore} pts` : 'Vence quem zerar a mão'}</span>
+            <span>${m.targetScore ? `Meta: ${m.targetScore} pts` : 'Vence quem zerar a mão'}</span>
           </button>`
           )
           .join('')}
@@ -80,6 +81,14 @@ export function renderSetupModalBody(draftConfig) {
           <button type="button" class="mini-btn" id="preset-classic-btn">Uno Clássico Puro</button>
         </span>
       </div>
+
+      <button type="button" class="toggle-chip ${combosOn ? 'is-on' : ''}" id="toggle-combos">
+        <span class="toggle-box">${combosOn ? '✓' : ''}</span>
+        <span class="toggle-info">
+          <strong>Combo de Cartas (mesmo número ou ação)</strong>
+          <small>Jogue 2 ou mais cartas iguais juntas no mesmo turno (ex.: dois 7, dois +2, duas Tormentas). A última define a cor.</small>
+        </span>
+      </button>
 
       <button type="button" class="toggle-chip ${draftConfig.stacking ? 'is-on' : ''}" id="toggle-stacking">
         <span class="toggle-box">${draftConfig.stacking ? '✓' : ''}</span>
@@ -112,6 +121,7 @@ export function applyPreset(draftConfig, preset) {
   if (preset === 'chaos') {
     draftConfig.enabledSpecials = { ...DEFAULT_ENABLED_SPECIALS };
     draftConfig.stacking = true;
+    draftConfig.combos = true;
   } else if (preset === 'classic') {
     draftConfig.enabledSpecials = { ...CLASSIC_ENABLED_SPECIALS };
   }
@@ -243,9 +253,9 @@ export function renderGiftModalBody(view, giftState) {
 export function renderGuideModalBody(activeTab = 'new', lastSpecialPlayed = null) {
   const tabs = `
     <div class="tabs-bar">
-      <button type="button" class="tab-btn ${activeTab === 'new' ? 'is-active' : ''}" data-guide-tab="new" id="guide-tab-new">7 Cartas Inéditas</button>
+      <button type="button" class="tab-btn ${activeTab === 'new' ? 'is-active' : ''}" data-guide-tab="new" id="guide-tab-new">7 Inéditas</button>
       <button type="button" class="tab-btn ${activeTab === 'classic' ? 'is-active' : ''}" data-guide-tab="classic" id="guide-tab-classic">Clássicas</button>
-      <button type="button" class="tab-btn ${activeTab === 'rules' ? 'is-active' : ''}" data-guide-tab="rules" id="guide-tab-rules">Regras & Pontos</button>
+      <button type="button" class="tab-btn ${activeTab === 'rules' ? 'is-active' : ''}" data-guide-tab="rules" id="guide-tab-rules">Regras</button>
     </div>
   `;
 
@@ -279,22 +289,25 @@ export function renderGuideModalBody(activeTab = 'new', lastSpecialPlayed = null
 
   return `
     ${tabs}
-    <div style="display:flex;flex-direction:column;gap:12px;font-size:0.86rem;line-height:1.48;color:var(--text-muted);">
-      <div><strong style="color:#fff;">Compra Contínua:</strong> se você não tiver jogada válida (ou clicar no monte), puxa cartas em sequência até sair uma carta jogável. Ela fica destacada para você decidir jogar na hora ou guardar e passar a vez.</div>
-      <div><strong style="color:#fff;">Empilhamento:</strong> quando ligado, <code>+2</code> empilha sobre <code>+2</code>, e <code>+4</code> empilha sobre <code>+2</code> ou <code>+4</code>. Quem não empilhar nem refletir com Escudo compra o total acumulado.</div>
-      <div><strong style="color:#fff;">Desarme da Bomba Relógio (+6):</strong> apenas cartas <strong>7, 8 ou 9 da cor ativa</strong> ou <strong>qualquer Curinga</strong> desarmam. Outra Bomba reinicia o contador para 3. Se zerar, explode +6 (refletível com Escudo).</div>
-      <div><strong style="color:#fff;">Cadeado de Cor vs. Curingas:</strong> durante as 2 rodadas de tranca, cartas coloridas de outras cores ficam bloqueadas. Curingas continuam jogáveis, mas mantêm a cor trancada. Apenas outro Cadeado troca a cor.</div>
-      <div><strong style="color:#fff;">IA 100% Justa:</strong> nenhum robô acessa sua mão. O nível <em>Impossível / Mestre</em> usa memória pública para contar cartas descartadas, rastrear cores que você comprou e calcular o risco da Bomba.</div>
-      <table class="rules-table">
-        <thead><tr><th>Tipo de Carta</th><th>Pontos (Torneio)</th></tr></thead>
-        <tbody>
-          <tr><td>Números 0 a 9</td><td>Valor da carta (0–9 pts)</td></tr>
-          <tr><td>Pular, Inverter, +2</td><td>20 pts</td></tr>
-          <tr><td>Escudo Refletor, Bomba Relógio, Tormenta de Cor</td><td>40 pts</td></tr>
-          <tr><td>Curinga, +4</td><td>50 pts</td></tr>
-          <tr><td>Vórtice, Presente de Grego, Cadeado de Cor, Espelho</td><td>60 pts</td></tr>
-        </tbody>
-      </table>
+    <div class="rules-prose">
+      <div><strong>Combo de Cartas:</strong> quando ligado, você pode jogar <strong>2 ou mais cartas iguais juntas</strong> no mesmo turno — mesmo número (ex.: <code>7 Vermelho + 7 Azul</code>) ou mesma ação (<code>+2</code>, <code>Pular</code>, <code>Inverter</code>, <code>Tormenta</code>, <code>Bomba</code>, <code>+4</code>). Toque na primeira carta jogável e depois nas parceiras destacadas (a ordem <code>1, 2, 3</code> define qual cor fica por cima!).</div>
+      <div><strong>Compra Contínua:</strong> se você não tiver jogada válida (ou clicar no monte), puxa cartas em sequência até sair uma carta jogável. Ela fica destacada para você decidir jogar na hora (ou combar!) ou guardar e passar a vez.</div>
+      <div><strong>Empilhamento:</strong> quando ligado, <code>+2</code> empilha sobre <code>+2</code>, e <code>+4</code> empilha sobre <code>+2</code> ou <code>+4</code> (inclusive em combo!). Quem não empilhar nem refletir com Escudo compra o total acumulado.</div>
+      <div><strong>Desarme da Bomba Relógio (+6):</strong> apenas cartas <strong>7, 8 ou 9 da cor ativa</strong> ou <strong>qualquer Curinga</strong> desarmam. Outra Bomba reinicia o contador para 3. Se zerar, explode +6 (refletível com Escudo).</div>
+      <div><strong>Cadeado de Cor vs. Curingas:</strong> durante as 2 rodadas de tranca, cartas coloridas de outras cores ficam bloqueadas. Curingas continuam jogáveis, mas mantêm a cor trancada. Apenas outro Cadeado troca a cor.</div>
+      <div><strong>IA 100% Justa:</strong> nenhum robô acessa sua mão. O nível <em>Impossível / Mestre</em> usa memória pública para contar cartas descartadas, rastrear cores que você comprou e calcular o risco da Bomba.</div>
+      <div class="table-scroll">
+        <table class="rules-table">
+          <thead><tr><th>Tipo de Carta</th><th>Pontos (Torneio)</th></tr></thead>
+          <tbody>
+            <tr><td>Números 0 a 9</td><td>Valor da carta (0–9 pts)</td></tr>
+            <tr><td>Pular, Inverter, +2</td><td>20 pts</td></tr>
+            <tr><td>Escudo Refletor, Bomba Relógio, Tormenta de Cor</td><td>40 pts</td></tr>
+            <tr><td>Curinga, +4</td><td>50 pts</td></tr>
+            <tr><td>Vórtice, Presente de Grego, Cadeado de Cor, Espelho</td><td>60 pts</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   `;
 }
@@ -314,50 +327,54 @@ export function renderStatsModalBody() {
 
     <div class="field-group">
       <div class="field-label"><span>Desempenho por Dificuldade</span></div>
-      <table class="rules-table">
-        <thead>
-          <tr><th>Nível</th><th>Jogos</th><th>Vitórias</th><th>Derrotas</th><th>Aproveit.</th><th>Sequência</th></tr>
-        </thead>
-        <tbody>
-          ${DIFFICULTY_ORDER.map((id) => {
-            const b = stats.byDifficulty[id];
-            const rate = b.played > 0 ? Math.round((b.wins / b.played) * 100) : 0;
-            return `
-              <tr>
-                <td><strong>${escapeHtml(DIFFICULTIES[id].short)}</strong></td>
-                <td>${b.played}</td>
-                <td class="badge-win">${b.wins}</td>
-                <td class="badge-loss">${b.losses}</td>
-                <td>${rate}%</td>
-                <td>${b.currentStreak} (máx. ${b.bestStreak})</td>
-              </tr>`;
-          }).join('')}
-        </tbody>
-      </table>
+      <div class="table-scroll">
+        <table class="rules-table">
+          <thead>
+            <tr><th>Nível</th><th>Jogos</th><th>Vitórias</th><th>Derrotas</th><th>Aproveit.</th><th>Sequência</th></tr>
+          </thead>
+          <tbody>
+            ${DIFFICULTY_ORDER.map((id) => {
+              const b = stats.byDifficulty[id];
+              const rate = b.played > 0 ? Math.round((b.wins / b.played) * 100) : 0;
+              return `
+                <tr>
+                  <td><strong>${escapeHtml(DIFFICULTIES[id].short)}</strong></td>
+                  <td>${b.played}</td>
+                  <td class="badge-win">${b.wins}</td>
+                  <td class="badge-loss">${b.losses}</td>
+                  <td>${rate}%</td>
+                  <td>${b.currentStreak} (máx. ${b.bestStreak})</td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <div class="field-group">
       <div class="field-label"><span>Últimas Partidas</span></div>
       ${
         stats.recentMatches.length === 0
-          ? `<p style="margin:0;font-size:0.84rem;color:var(--text-muted);">Nenhuma partida concluída ainda. Jogue sua primeira rodada!</p>`
-          : `<table class="rules-table">
-              <thead><tr><th>Resultado</th><th>Nível</th><th>Mesa</th><th>Modo</th><th>Placar</th></tr></thead>
-              <tbody>
-                ${stats.recentMatches
-                  .map(
-                    (m) => `
-                  <tr>
-                    <td class="${m.won ? 'badge-win' : 'badge-loss'}">${m.won ? 'Vitória' : 'Derrota'}</td>
-                    <td>${escapeHtml(DIFFICULTIES[m.difficulty]?.short || m.difficulty)}</td>
-                    <td>${m.botCount === 1 ? '1v1' : `${m.botCount + 1} jog.`}</td>
-                    <td>${escapeHtml(GAME_MODES[m.mode]?.label || m.mode)}</td>
-                    <td>${m.playerScore} pts (${escapeHtml(m.winnerName)})</td>
-                  </tr>`
-                  )
-                  .join('')}
-              </tbody>
-            </table>`
+          ? `<p style="margin:0;font-size:0.86rem;color:var(--text-muted);line-height:1.45;">Nenhuma partida concluída ainda. Jogue sua primeira rodada!</p>`
+          : `<div class="table-scroll">
+              <table class="rules-table">
+                <thead><tr><th>Resultado</th><th>Nível</th><th>Mesa</th><th>Modo</th><th>Placar</th></tr></thead>
+                <tbody>
+                  ${stats.recentMatches
+                    .map(
+                      (m) => `
+                    <tr>
+                      <td class="${m.won ? 'badge-win' : 'badge-loss'}">${m.won ? 'Vitória' : 'Derrota'}</td>
+                      <td>${escapeHtml(DIFFICULTIES[m.difficulty]?.short || m.difficulty)}</td>
+                      <td>${m.botCount === 1 ? '1v1' : `${m.botCount + 1} jog.`}</td>
+                      <td>${escapeHtml(GAME_MODES[m.mode]?.label || m.mode)}</td>
+                      <td>${m.playerScore} pts (${escapeHtml(m.winnerName)})</td>
+                    </tr>`
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>`
       }
     </div>
   `;
@@ -374,10 +391,10 @@ export function renderEndModalBody(summary) {
 
   return `
     <div style="text-align:center;">
-      <div style="font-family:var(--font-display);font-size:1.75rem;font-weight:900;color:${isHumanWin ? '#ffe066' : '#ff8e8a'};">
+      <div style="font-family:var(--font-display);font-size:1.65rem;font-weight:900;color:${isHumanWin ? '#ffe066' : '#ff8e8a'};line-height:1.2;">
         ${escapeHtml(headline)}
       </div>
-      <p style="margin:6px 0 0;font-size:0.88rem;color:var(--text-muted);">
+      <p style="margin:6px 0 0;font-size:0.88rem;color:var(--text-muted);line-height:1.45;">
         ${summary.roundPoints > 0 ? `+${summary.roundPoints} pontos somados das mãos adversárias.` : 'Mãos adversárias zeradas.'}
       </p>
     </div>
@@ -392,9 +409,9 @@ export function renderEndModalBody(summary) {
             const pct = Math.min(100, Math.round((p.score / target) * 100));
             return `
               <div>
-                <div style="display:flex;justify-content:space-between;font-size:0.86rem;font-weight:700;">
+                <div style="display:flex;justify-content:space-between;gap:8px;font-size:0.86rem;font-weight:700;">
                   <span>${escapeHtml(p.name)}</span>
-                  <span style="color:var(--uno-yellow);">${p.score} / ${target} pts</span>
+                  <span style="color:var(--uno-yellow);white-space:nowrap;">${p.score} / ${target} pts</span>
                 </div>
                 <div class="score-bar-track"><div class="score-bar-fill" style="width:${pct}%"></div></div>
               </div>`;
@@ -406,21 +423,23 @@ export function renderEndModalBody(summary) {
 
     <div class="field-group">
       <div class="field-label"><span>Cartas Restantes na Rodada</span></div>
-      <table class="rules-table">
-        <thead><tr><th>Jogador</th><th>Restantes</th><th>Pontos Cedidos</th></tr></thead>
-        <tbody>
-          ${summary.handDetails
-            .map(
-              (h) => `
-            <tr>
-              <td><strong>${escapeHtml(h.name)}</strong>${h.index === summary.winnerIndex ? ' ★' : ''}</td>
-              <td>${h.remainingCount} carta(s)</td>
-              <td>${h.pointsGiven} pts</td>
-            </tr>`
-            )
-            .join('')}
-        </tbody>
-      </table>
+      <div class="table-scroll">
+        <table class="rules-table">
+          <thead><tr><th>Jogador</th><th>Restantes</th><th>Pontos Cedidos</th></tr></thead>
+          <tbody>
+            ${summary.handDetails
+              .map(
+                (h) => `
+              <tr>
+                <td><strong>${escapeHtml(h.name)}</strong>${h.index === summary.winnerIndex ? ' ★' : ''}</td>
+                <td>${h.remainingCount} carta(s)</td>
+                <td>${h.pointsGiven} pts</td>
+              </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>
     </div>
   `;
 }

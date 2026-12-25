@@ -2,6 +2,7 @@ import { COLORS } from '../engine/constants.js';
 import {
   canPlayCard,
   getCardPoints,
+  getComboPartners,
   isBombDefuseCard,
 } from '../engine/rules.js';
 
@@ -255,9 +256,126 @@ function scoreMove(card, publicState, hand, memory, difficulty, rng) {
     }
   }
 
+  if (publicState.config?.combos !== false) {
+    const partners = getComboPartners(card, hand, publicState);
+    if (partners.length > 0) {
+      const groupSize = 1 + partners.length;
+      if (groupSize >= hand.length) {
+        return 10000;
+      }
+      if (card.type === 'number') {
+        score += partners.length * (difficulty === 'master' ? 46 : 36);
+      } else if (card.type === 'draw2') {
+        score += partners.length * 52;
+      } else if (card.type === 'skip') {
+        score += partners.length * 40;
+      } else if (card.type === 'storm') {
+        const extraColors = new Set(partners.map((p) => p.color));
+        const extraClears = otherCards.filter(
+          (c) => !c.isWild && extraColors.has(c.color) && !partners.some((p) => p.id === c.id)
+        ).length;
+        score += partners.length * 25 + extraClears * 32;
+      } else if (card.type === 'wild4' && leaderClose) {
+        score += partners.length * 45;
+      }
+    }
+  }
+
   score += getCardPoints(card) * 0.25;
   score += rng() * (difficulty === 'hard' ? 6 : 2);
   return score;
+}
+
+export function buildBotComboForCard(
+  firstCard,
+  publicState,
+  hand,
+  memory,
+  difficulty = 'medium',
+  rng = Math.random
+) {
+  if (!firstCard || publicState.config?.combos === false) {
+    return firstCard ? [firstCard.id] : [];
+  }
+  const partners = getComboPartners(firstCard, hand, publicState);
+  if (partners.length === 0) {
+    return [firstCard.id];
+  }
+
+  const allGroup = [firstCard, ...partners];
+  const emptiesHand = allGroup.length >= hand.length;
+
+  if (difficulty === 'easy') {
+    if (emptiesHand) return allGroup.map((c) => c.id);
+    if (rng() > 0.22) return [firstCard.id];
+    return [firstCard.id, partners[0].id];
+  }
+
+  let selectedPartners = [];
+  if (emptiesHand) {
+    selectedPartners = partners;
+  } else if (firstCard.type === 'wild') {
+    selectedPartners = [];
+  } else if (firstCard.type === 'wild4') {
+    const leader = getLeaderOpponent(publicState, publicState.currentPlayerIndex);
+    if ((difficulty === 'hard' || difficulty === 'master') && leader && leader.handCount <= 2) {
+      selectedPartners = partners;
+    } else {
+      selectedPartners = [];
+    }
+  } else if (firstCard.type === 'bomb') {
+    selectedPartners = hand.length <= 3 ? partners : [];
+  } else if (firstCard.type === 'reverse' && publicState.players.length > 2) {
+    selectedPartners = hand.length <= 4 ? partners : [partners[0]];
+  } else {
+    selectedPartners = partners;
+  }
+
+  if (selectedPartners.length === 0) {
+    return [firstCard.id];
+  }
+
+  const chosen = [firstCard, ...selectedPartners];
+  if (chosen.length <= 1) return chosen.map((c) => c.id);
+
+  // Order the remaining cards so the LAST card sets the best active color
+  if (difficulty === 'hard' || difficulty === 'master') {
+    const chosenIds = new Set(chosen.map((c) => c.id));
+    const remainingHand = hand.filter((c) => !chosenIds.has(c.id));
+    const counts = getColorCounts(remainingHand);
+    const leader = getLeaderOpponent(publicState, publicState.currentPlayerIndex);
+
+    const rest = chosen.slice(1);
+    const scoreFinalColor = (c) => {
+      if (c.isWild || !COLORS.includes(c.color)) return 0;
+      let s = (counts[c.color] || 0) * 12;
+      if (difficulty === 'master' && leader && memory && memory.hasVoidColor(leader.index, c.color)) {
+        s += 35;
+      }
+      return s;
+    };
+
+    // Keep chosen[0] first (guaranteed playable), sort tail so highest-scoring color is LAST
+    rest.sort((a, b) => scoreFinalColor(a) - scoreFinalColor(b));
+    return [chosen[0].id, ...rest.map((c) => c.id)];
+  }
+
+  return chosen.map((c) => c.id);
+}
+
+function wrapBotPlay(firstCard, publicState, hand, memory, difficulty, rng) {
+  const cardIds = buildBotComboForCard(
+    firstCard,
+    publicState,
+    hand,
+    memory,
+    difficulty,
+    rng
+  );
+  if (cardIds.length >= 2) {
+    return { action: 'play_combo', cardIds, cardId: cardIds[0] };
+  }
+  return { action: 'play', cardId: firstCard.id };
 }
 
 export function chooseTurnAction(
@@ -284,7 +402,7 @@ export function chooseTurnAction(
     if (difficulty === 'medium') {
       if (stackable.length > 0) {
         stackable.sort((a, b) => (a.type === 'draw2' ? -1 : b.type === 'draw2' ? 1 : 0));
-        return { action: 'play', cardId: stackable[0].id };
+        return wrapBotPlay(stackable[0], publicState, hand, memory, difficulty, rng);
       }
       if (shieldCard) {
         return { action: 'play', cardId: shieldCard.id };
@@ -295,7 +413,7 @@ export function chooseTurnAction(
     if (difficulty === 'hard') {
       if (stackable.length > 0) {
         const nonWild = stackable.find((c) => c.type === 'draw2');
-        return { action: 'play', cardId: (nonWild || stackable[0]).id };
+        return wrapBotPlay(nonWild || stackable[0], publicState, hand, memory, difficulty, rng);
       }
       if (shieldCard) {
         return { action: 'play', cardId: shieldCard.id };
@@ -307,7 +425,7 @@ export function chooseTurnAction(
       const draw2 = stackable.find((c) => c.type === 'draw2');
       const mirror = stackable.find((c) => c.type === 'mirror');
       const wild4 = stackable.find((c) => c.type === 'wild4');
-      return { action: 'play', cardId: (draw2 || mirror || wild4 || stackable[0]).id };
+      return wrapBotPlay(draw2 || mirror || wild4 || stackable[0], publicState, hand, memory, difficulty, rng);
     }
     if (shieldCard) {
       if (publicState.pendingDraw >= 4 || hand.length <= 4 || publicState.pendingDraw >= 6) {
@@ -331,7 +449,7 @@ export function chooseTurnAction(
       return { action: 'draw' };
     }
     const picked = pickRandom(playable, rng);
-    return { action: 'play', cardId: picked.id };
+    return wrapBotPlay(picked, publicState, hand, memory, difficulty, rng);
   }
 
   if (difficulty === 'medium') {
@@ -359,11 +477,17 @@ export function chooseTurnAction(
         const others = hand.filter((c) => c.id !== card.id && c.color === card.color && !c.isWild).length;
         s += others * 25;
       }
+      if (publicState.config?.combos !== false) {
+        const partners = getComboPartners(card, hand, publicState);
+        if (partners.length > 0 && (card.type === 'number' || card.type === 'draw2' || card.type === 'skip')) {
+          s += partners.length * 28;
+        }
+      }
       if (hand.length === 1) s += 500;
       return { card, s: s + rng() * 8 };
     });
     scored.sort((a, b) => b.s - a.s);
-    return { action: 'play', cardId: scored[0].card.id };
+    return wrapBotPlay(scored[0].card, publicState, hand, memory, difficulty, rng);
   }
 
   const scored = playable.map((card) => ({
@@ -371,7 +495,7 @@ export function chooseTurnAction(
     s: scoreMove(card, publicState, hand, memory, difficulty, rng),
   }));
   scored.sort((a, b) => b.s - a.s);
-  return { action: 'play', cardId: scored[0].card.id };
+  return wrapBotPlay(scored[0].card, publicState, hand, memory, difficulty, rng);
 }
 
 export function chooseShieldReaction(

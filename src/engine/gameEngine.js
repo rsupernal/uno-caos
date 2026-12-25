@@ -8,6 +8,8 @@ import { createDeck, drawCardFromState, shuffle } from './deck.js';
 import {
   calculateHandPoints,
   canPlayCard,
+  canPlayCombo,
+  getComboPartners,
   isActiveSpecialType,
   isBombDefuseCard,
 } from './rules.js';
@@ -24,11 +26,15 @@ function normalizeConfig(config = {}) {
     typeof config.stacking === 'boolean'
       ? config.stacking
       : DEFAULT_CONFIG.stacking;
+  const combos =
+    typeof config.combos === 'boolean'
+      ? config.combos
+      : DEFAULT_CONFIG.combos;
   const enabledSpecials = {
     ...DEFAULT_ENABLED_SPECIALS,
     ...(config.enabledSpecials || {}),
   };
-  return { botCount, difficulty, mode, stacking, enabledSpecials };
+  return { botCount, difficulty, mode, stacking, combos, enabledSpecials };
 }
 
 export class GameEngine {
@@ -245,6 +251,45 @@ export class GameEngine {
     }
     if (this.state.phase !== 'AWAITING_TURN') return false;
     return canPlayCard(card, this._getRuleContext());
+  }
+
+  canPlayerPlayCombo(playerIndex, cardIds) {
+    if (!Array.isArray(cardIds) || cardIds.length === 0) return false;
+    if (cardIds.length === 1) return this.canPlayerPlayCard(playerIndex, cardIds[0]);
+    if (!this.config.combos) return false;
+    const player = this.players[playerIndex];
+    if (!player || this.state.currentPlayerIndex !== playerIndex) return false;
+    if (
+      this.state.phase !== 'AWAITING_TURN' &&
+      this.state.phase !== 'AWAITING_DRAWN_DECISION'
+    ) {
+      return false;
+    }
+    if (
+      this.state.phase === 'AWAITING_DRAWN_DECISION' &&
+      cardIds[0] !== this.state.drawnPlayableCardId
+    ) {
+      return false;
+    }
+    const cards = [];
+    const seen = new Set();
+    for (const id of cardIds) {
+      if (seen.has(id)) return false;
+      seen.add(id);
+      const found = player.hand.find((c) => c.id === id);
+      if (!found) return false;
+      cards.push(found);
+    }
+    return canPlayCombo(cards, this._getRuleContext());
+  }
+
+  getPlayerComboPartners(playerIndex, firstCardId) {
+    if (!this.config.combos) return [];
+    if (!this.canPlayerPlayCard(playerIndex, firstCardId)) return [];
+    const player = this.players[playerIndex];
+    const firstCard = player.hand.find((c) => c.id === firstCardId);
+    if (!firstCard) return [];
+    return getComboPartners(firstCard, player.hand, this._getRuleContext());
   }
 
   _getRuleContext() {
@@ -884,6 +929,321 @@ export class GameEngine {
     }
 
     return { ok: false, error: `Tipo de carta desconhecido: ${effectiveType}` };
+  }
+
+  playCombo(playerIndex, cardIds) {
+    if (!Array.isArray(cardIds) || cardIds.length === 0) {
+      return { ok: false, error: 'Selecione ao menos uma carta.' };
+    }
+    if (cardIds.length === 1) {
+      return this.playCard(playerIndex, cardIds[0]);
+    }
+
+    const s = this.state;
+    if (!this.config.combos) {
+      return { ok: false, error: 'Combos estão desativados nesta partida.' };
+    }
+    if (!this.canPlayerPlayCombo(playerIndex, cardIds)) {
+      return { ok: false, error: 'Essas cartas não formam um combo válido agora.' };
+    }
+
+    const player = this.players[playerIndex];
+    const cards = [];
+    for (const id of cardIds) {
+      const idx = player.hand.findIndex((c) => c.id === id);
+      if (idx === -1) {
+        return { ok: false, error: 'Carta do combo não encontrada na mão.' };
+      }
+      cards.push(player.hand[idx]);
+    }
+
+    const idSet = new Set(cardIds);
+    player.hand = player.hand.filter((c) => !idSet.has(c.id));
+
+    const prevActiveColor = s.activeColor;
+    const firstCard = cards[0];
+    const lastCard = cards[cards.length - 1];
+    const effectiveType = firstCard.type;
+    const count = cards.length;
+
+    let projectedColor = prevActiveColor;
+    if (!this._isColorLocked() && !lastCard.isWild && COLORS.includes(lastCard.color)) {
+      projectedColor = lastCard.color;
+    }
+
+    this._emit('combo_played', {
+      playerIndex,
+      playerName: player.name,
+      cards: cards.map((c) => ({ ...c })),
+      count,
+      effectiveType,
+      activeColor: projectedColor,
+    });
+
+    cards.forEach((card, i) => {
+      s.discardPile.push(card);
+      const stepColor =
+        !this._isColorLocked() && !card.isWild && COLORS.includes(card.color)
+          ? card.color
+          : s.activeColor;
+      this._emit('card_played', {
+        playerIndex,
+        playerName: player.name,
+        card: { ...card },
+        effectiveType,
+        activeColor: stepColor,
+        comboIndex: i,
+        comboTotal: count,
+      });
+    });
+
+    if (isActiveSpecialType(effectiveType)) {
+      s.lastSpecialPlayed = effectiveType;
+    }
+
+    let bombResult = { exploded: false, defused: false, rearmed: false };
+    if (s.pendingDraw === 0 && s.bomb && s.bomb.active) {
+      if (effectiveType === 'bomb') {
+        bombResult = { exploded: false, defused: false, rearmed: true };
+      } else {
+        const defuser = cards.find((c) => isBombDefuseCard(c, prevActiveColor));
+        if (defuser) {
+          const oldColor = s.bomb.color;
+          s.bomb = null;
+          this._emit('bomb_defused', {
+            playerIndex,
+            playerName: player.name,
+            color: oldColor,
+            card: { ...defuser },
+          });
+          bombResult = { exploded: false, defused: true, rearmed: false };
+        } else {
+          bombResult = this._evaluateBombTickOrDefuse(
+            playerIndex,
+            null,
+            effectiveType,
+            prevActiveColor
+          );
+        }
+      }
+    }
+
+    if (player.hand.length === 0) {
+      this._finishRound(playerIndex, lastCard);
+      return { ok: true, comboCount: count };
+    }
+
+    const finishOrResume = (nextStep) => {
+      if (bombResult.exploded) {
+        const paused = this._triggerBombExplosion(playerIndex, nextStep);
+        if (paused) return true;
+      }
+      return false;
+    };
+
+    if (effectiveType === 'number') {
+      if (!this._isColorLocked()) {
+        s.activeColor = lastCard.color;
+      }
+      if (finishOrResume({ type: 'advance', actorIndex: playerIndex, steps: 1 })) {
+        return { ok: true, comboCount: count };
+      }
+      this._checkUnoAlert(playerIndex);
+      this._advanceTurn(playerIndex, 1);
+      return { ok: true, comboCount: count };
+    }
+
+    if (effectiveType === 'skip') {
+      if (!this._isColorLocked()) {
+        s.activeColor = lastCard.color;
+      }
+      const skipCount =
+        this.players.length === 2
+          ? 1
+          : Math.min(count, this.players.length - 1);
+      for (let step = 1; step <= skipCount; step++) {
+        const skippedIndex = this._nextIndex(playerIndex, step);
+        this._emit('player_skipped', {
+          byIndex: playerIndex,
+          skippedIndex,
+          skippedName: this.players[skippedIndex].name,
+          viaReverse: false,
+        });
+      }
+      const steps = skipCount + 1;
+      if (finishOrResume({ type: 'advance', actorIndex: playerIndex, steps })) {
+        return { ok: true, comboCount: count };
+      }
+      this._checkUnoAlert(playerIndex);
+      this._advanceTurn(playerIndex, steps);
+      return { ok: true, comboCount: count };
+    }
+
+    if (effectiveType === 'reverse') {
+      if (!this._isColorLocked()) {
+        s.activeColor = lastCard.color;
+      }
+      let steps = 1;
+      if (this.players.length === 2) {
+        steps = 2;
+        const skippedIndex = this._nextIndex(playerIndex, 1);
+        this._emit('player_skipped', {
+          byIndex: playerIndex,
+          skippedIndex,
+          skippedName: this.players[skippedIndex].name,
+          viaReverse: true,
+        });
+      } else {
+        if (count % 2 === 1) {
+          s.direction *= -1;
+        }
+        this._emit('direction_reversed', {
+          direction: s.direction,
+          comboCount: count,
+        });
+      }
+      if (finishOrResume({ type: 'advance', actorIndex: playerIndex, steps })) {
+        return { ok: true, comboCount: count };
+      }
+      this._checkUnoAlert(playerIndex);
+      this._advanceTurn(playerIndex, steps);
+      return { ok: true, comboCount: count };
+    }
+
+    if (effectiveType === 'draw2') {
+      if (!this._isColorLocked()) {
+        s.activeColor = lastCard.color;
+      }
+      s.pendingDraw += 2 * count;
+      s.pendingDrawType = 'draw2';
+      s.lastAttackerIndex = playerIndex;
+      if (finishOrResume({ type: 'advance', actorIndex: playerIndex, steps: 1 })) {
+        return { ok: true, comboCount: count };
+      }
+      this._checkUnoAlert(playerIndex);
+      this._advanceTurn(playerIndex, 1);
+      return { ok: true, comboCount: count };
+    }
+
+    if (effectiveType === 'wild') {
+      if (this._isColorLocked()) {
+        if (finishOrResume({ type: 'advance', actorIndex: playerIndex, steps: 1 })) {
+          return { ok: true, comboCount: count };
+        }
+        this._checkUnoAlert(playerIndex);
+        this._advanceTurn(playerIndex, 1);
+        return { ok: true, comboCount: count };
+      }
+      const pendingAction = {
+        type: 'color',
+        reason: 'wild',
+        actorIndex: playerIndex,
+      };
+      if (finishOrResume({ type: 'pending_color', pendingAction })) {
+        return { ok: true, comboCount: count };
+      }
+      s.pendingAction = pendingAction;
+      s.phase = 'AWAITING_COLOR';
+      return { ok: true, comboCount: count };
+    }
+
+    if (effectiveType === 'wild4') {
+      s.pendingDraw += 4 * count;
+      s.pendingDrawType = 'wild4';
+      s.lastAttackerIndex = playerIndex;
+      if (this._isColorLocked()) {
+        if (finishOrResume({ type: 'advance', actorIndex: playerIndex, steps: 1 })) {
+          return { ok: true, comboCount: count };
+        }
+        this._checkUnoAlert(playerIndex);
+        this._advanceTurn(playerIndex, 1);
+        return { ok: true, comboCount: count };
+      }
+      const pendingAction = {
+        type: 'color',
+        reason: 'wild4',
+        actorIndex: playerIndex,
+      };
+      if (finishOrResume({ type: 'pending_color', pendingAction })) {
+        return { ok: true, comboCount: count };
+      }
+      s.pendingAction = pendingAction;
+      s.phase = 'AWAITING_COLOR';
+      return { ok: true, comboCount: count };
+    }
+
+    if (effectiveType === 'bomb') {
+      const bombColor = this._isColorLocked()
+        ? s.colorLock.color
+        : lastCard.color;
+      s.activeColor = bombColor;
+      s.bomb = {
+        active: true,
+        count: 3,
+        color: bombColor,
+        armedByIndex: playerIndex,
+      };
+      this._emit('bomb_armed', {
+        playerIndex,
+        playerName: player.name,
+        color: bombColor,
+        count: 3,
+      });
+      this._checkUnoAlert(playerIndex);
+      this._advanceTurn(playerIndex, 1);
+      return { ok: true, comboCount: count };
+    }
+
+    if (effectiveType === 'storm') {
+      const targetColors = this._isColorLocked()
+        ? [s.colorLock.color]
+        : [...new Set(cards.map((c) => c.color).filter((c) => COLORS.includes(c)))];
+      const finalColor = this._isColorLocked()
+        ? s.colorLock.color
+        : lastCard.color;
+      s.activeColor = finalColor;
+
+      const remaining = [];
+      const tossed = [];
+      for (const c of player.hand) {
+        if (!c.isWild && targetColors.includes(c.color)) {
+          tossed.push(c);
+        } else {
+          remaining.push(c);
+        }
+      }
+      player.hand = remaining;
+
+      if (tossed.length > 0) {
+        const top = s.discardPile.pop();
+        for (const c of tossed) {
+          s.discardPile.push(c);
+        }
+        s.discardPile.push(top || lastCard);
+      }
+
+      this._emit('storm_triggered', {
+        playerIndex,
+        playerName: player.name,
+        color: finalColor,
+        colors: targetColors,
+        count: tossed.length,
+        cards: tossed.map((c) => ({ ...c })),
+      });
+
+      if (player.hand.length === 0) {
+        this._finishRound(playerIndex, lastCard);
+        return { ok: true, comboCount: count };
+      }
+      if (finishOrResume({ type: 'advance', actorIndex: playerIndex, steps: 1 })) {
+        return { ok: true, comboCount: count };
+      }
+      this._checkUnoAlert(playerIndex);
+      this._advanceTurn(playerIndex, 1);
+      return { ok: true, comboCount: count };
+    }
+
+    return { ok: false, error: `Combo não suportado para: ${effectiveType}` };
   }
 
   _executeStorm(playerIndex, color, stormCard) {
