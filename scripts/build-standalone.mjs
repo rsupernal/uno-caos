@@ -60,12 +60,12 @@ function build() {
   );
 
   outHtml = outHtml.replace(
-    /<link\s+rel="stylesheet"\s+href="\.\/src\/styles\/theme\.css"\s*\/?>/,
+    /<link\s+rel="stylesheet"\s+href="\.\/src\/styles\/theme\.css(?:\?[^"]*)?"\s*\/?>/,
     () => `<style>\n${css}\n</style>`
   );
 
   outHtml = outHtml.replace(
-    /<script\s+type="module"\s+src="\.\/src\/ui\/app\.js"><\/script>/,
+    /<script\s+type="module"\s+src="\.\/src\/ui\/app\.js(?:\?[^"]*)?"><\/script>/,
     () => `<script>\n${bundledJs}\n</script>`
   );
 

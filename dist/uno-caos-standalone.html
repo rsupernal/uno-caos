@@ -76,6 +76,8 @@ button {
   border: none;
   background: none;
   color: inherit;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 button:focus-visible {
@@ -1642,10 +1644,13 @@ button:focus-visible {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  display: block;
+  flex: 1 1 auto;
   min-height: 0;
+}
+
+.modal-body > * + * {
+  margin-top: 14px;
 }
 
 .modal-footer {
@@ -1693,10 +1698,12 @@ button:focus-visible {
 }
 
 .field-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: block;
   min-width: 0;
+}
+
+.field-group > * + * {
+  margin-top: 8px;
 }
 
 .field-label {
@@ -1784,14 +1791,14 @@ button:focus-visible {
 }
 
 .toggle-chip {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 10px;
   width: 100%;
   height: auto;
-  min-height: 46px;
-  flex-shrink: 0;
-  padding: 10px 12px;
+  min-height: 0;
+  padding: 11px 12px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.06);
   border: 1.5px solid rgba(255, 255, 255, 0.13);
@@ -1814,7 +1821,6 @@ button:focus-visible {
   place-items: center;
   font-size: 13px;
   font-weight: 900;
-  flex-shrink: 0;
 }
 
 .toggle-chip.is-on .toggle-box {
@@ -1824,8 +1830,8 @@ button:focus-visible {
 }
 
 .toggle-info {
+  display: block;
   min-width: 0;
-  flex: 1;
 }
 
 .toggle-info strong {
@@ -8582,19 +8588,22 @@ function renderOnlineModalBody(mpUi, draftConfig) {
         </div>
       </div>
 
-      <button type="button" class="toggle-chip ${fillWithBots ? 'is-on' : ''}" id="btn-mp-toggle-bots">
-        <span class="toggle-box">${fillWithBots ? '✓' : ''}</span>
-        <span class="toggle-info">
-          <strong>Completar vagas vazias com Robôs (${escapeHtml(diffLabel)})</strong>
-          <small>Você pode jogar em 2 amigos + 2 robôs, ou desativar para jogar só entre humanos.</small>
-        </span>
-      </button>
+      <div class="field-group">
+        <div class="field-label"><span>Opções da Sala</span></div>
+        <button type="button" class="toggle-chip ${fillWithBots ? 'is-on' : ''}" id="btn-mp-toggle-bots">
+          <span class="toggle-box">${fillWithBots ? '✓' : ''}</span>
+          <span class="toggle-info">
+            <strong>Completar vagas vazias com Robôs (${escapeHtml(diffLabel)})</strong>
+            <small>Você pode jogar em 2 amigos + 2 robôs, ou desativar para jogar só entre humanos.</small>
+          </span>
+        </button>
 
-      <div class="mp-quick-rules-row">
-        <span class="mp-quick-summary">
-          Regras atuais: ${escapeHtml(modeLabel)} • ${specialCount === 0 ? 'Clássico' : `${specialCount} especiais`} • ${combosOn ? 'Combos ON' : 'Combos OFF'}
-        </span>
-        <button type="button" class="mini-btn" id="btn-mp-edit-rules">Ajustar Regras</button>
+        <div class="mp-quick-rules-row">
+          <span class="mp-quick-summary">
+            Regras atuais: ${escapeHtml(modeLabel)} • ${specialCount === 0 ? 'Clássico' : `${specialCount} especiais`} • ${combosOn ? 'Combos ON' : 'Combos OFF'}
+          </span>
+          <button type="button" class="mini-btn" id="btn-mp-edit-rules">Ajustar Regras</button>
+        </div>
       </div>`
         : `
       <div class="field-group">

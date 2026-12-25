@@ -678,19 +678,22 @@ export function renderOnlineModalBody(mpUi, draftConfig) {
         </div>
       </div>
 
-      <button type="button" class="toggle-chip ${fillWithBots ? 'is-on' : ''}" id="btn-mp-toggle-bots">
-        <span class="toggle-box">${fillWithBots ? '✓' : ''}</span>
-        <span class="toggle-info">
-          <strong>Completar vagas vazias com Robôs (${escapeHtml(diffLabel)})</strong>
-          <small>Você pode jogar em 2 amigos + 2 robôs, ou desativar para jogar só entre humanos.</small>
-        </span>
-      </button>
+      <div class="field-group">
+        <div class="field-label"><span>Opções da Sala</span></div>
+        <button type="button" class="toggle-chip ${fillWithBots ? 'is-on' : ''}" id="btn-mp-toggle-bots">
+          <span class="toggle-box">${fillWithBots ? '✓' : ''}</span>
+          <span class="toggle-info">
+            <strong>Completar vagas vazias com Robôs (${escapeHtml(diffLabel)})</strong>
+            <small>Você pode jogar em 2 amigos + 2 robôs, ou desativar para jogar só entre humanos.</small>
+          </span>
+        </button>
 
-      <div class="mp-quick-rules-row">
-        <span class="mp-quick-summary">
-          Regras atuais: ${escapeHtml(modeLabel)} • ${specialCount === 0 ? 'Clássico' : `${specialCount} especiais`} • ${combosOn ? 'Combos ON' : 'Combos OFF'}
-        </span>
-        <button type="button" class="mini-btn" id="btn-mp-edit-rules">Ajustar Regras</button>
+        <div class="mp-quick-rules-row">
+          <span class="mp-quick-summary">
+            Regras atuais: ${escapeHtml(modeLabel)} • ${specialCount === 0 ? 'Clássico' : `${specialCount} especiais`} • ${combosOn ? 'Combos ON' : 'Combos OFF'}
+          </span>
+          <button type="button" class="mini-btn" id="btn-mp-edit-rules">Ajustar Regras</button>
+        </div>
       </div>`
         : `
       <div class="field-group">
