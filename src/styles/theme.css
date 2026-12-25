@@ -2092,6 +2092,298 @@ button:focus-visible {
   font-weight: 800;
 }
 
+/* ---------- Online P2P Multiplayer ---------- */
+.btn-online-pill.is-connected {
+  border-color: rgba(78, 240, 141, 0.78);
+  background: rgba(20, 96, 56, 0.72);
+  color: #d6ffe5;
+  box-shadow: 0 0 14px rgba(62, 224, 128, 0.3);
+}
+
+.mp-hero-shortcut {
+  margin-top: 10px;
+  background: rgba(46, 204, 102, 0.16);
+  border-color: rgba(94, 240, 142, 0.55);
+  color: #d4ffe3;
+  font-weight: 800;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+}
+
+.mp-hero-shortcut:hover {
+  background: rgba(46, 204, 102, 0.28);
+}
+
+.mp-intro-note {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.mp-intro-note strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--uno-yellow);
+  margin-bottom: 4px;
+}
+
+.mp-intro-note p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.42;
+}
+
+.mp-input {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: rgba(5, 20, 14, 0.78);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.96rem;
+  font-weight: 700;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mp-input:focus {
+  border-color: var(--uno-yellow);
+  box-shadow: 0 0 0 3px rgba(245, 197, 66, 0.2);
+}
+
+.mp-code-input {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.mp-alert {
+  padding: 10px 13px;
+  border-radius: 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.mp-alert.is-error {
+  background: rgba(229, 37, 33, 0.2);
+  border: 1px solid rgba(255, 120, 114, 0.65);
+  color: #ffd5d3;
+}
+
+.mp-alert.is-info {
+  background: rgba(46, 204, 102, 0.18);
+  border: 1px solid rgba(94, 240, 142, 0.55);
+  color: #d6ffe5;
+}
+
+.mp-connecting-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 26px 14px;
+}
+
+.mp-connecting-box strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.mp-connecting-box p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.mp-spinner {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 3.5px solid rgba(245, 197, 66, 0.25);
+  border-top-color: var(--uno-yellow);
+  animation: orbitSpinCw 0.9s linear infinite;
+}
+
+.mp-room-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: radial-gradient(circle at top, rgba(245, 197, 66, 0.18), rgba(7, 26, 18, 0.86));
+  border: 1.5px solid rgba(245, 197, 66, 0.45);
+  text-align: center;
+}
+
+.mp-room-eyebrow {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.mp-room-code {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  color: #fff3b0;
+  text-shadow: 0 2px 12px rgba(245, 197, 66, 0.35);
+  margin: 4px 0;
+  user-select: all;
+}
+
+.mp-room-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.38;
+}
+
+.mp-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.mp-roster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.mp-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.mp-member-row.is-me {
+  border-color: rgba(245, 197, 66, 0.5);
+  background: rgba(245, 197, 66, 0.09);
+}
+
+.mp-member-row.is-empty {
+  opacity: 0.62;
+  border-style: dashed;
+}
+
+.mp-member-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.mp-member-name {
+  font-size: 0.88rem;
+  color: #fff;
+}
+
+.mp-online-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
+}
+
+.mp-online-dot.is-on {
+  background: #4ef08d;
+  box-shadow: 0 0 8px rgba(78, 240, 141, 0.75);
+}
+
+.mp-online-dot.is-bot {
+  background: #ffd15c;
+}
+
+.mp-tag {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.mp-tag.is-host {
+  background: rgba(245, 197, 66, 0.2);
+  color: #ffe28a;
+  border: 1px solid rgba(245, 197, 66, 0.45);
+}
+
+.mp-tag.is-me {
+  background: rgba(78, 240, 141, 0.18);
+  color: #bfffd5;
+  border: 1px solid rgba(78, 240, 141, 0.45);
+}
+
+.mp-tag.is-bot {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-muted);
+}
+
+.mp-seat-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.mp-kick-btn {
+  border-color: rgba(255, 120, 114, 0.55);
+  color: #ffb8b5;
+}
+
+.mp-quick-rules-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mp-quick-summary {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.mp-waiting-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(78, 240, 141, 0.1);
+  border: 1px solid rgba(78, 240, 141, 0.35);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #d6ffe5;
+}
+
 /* Animations (GPU-composited transform & opacity) */
 .table-stage.is-shaking {
   animation: stageShake 0.36s ease-out;
@@ -2542,7 +2834,22 @@ button:focus-visible {
   }
 
   .topbar-actions {
-    gap: 5px;
+    gap: 4px;
+  }
+
+  .btn-pill {
+    padding: 6px 7px;
+    min-width: 34px;
+    min-height: 36px;
+  }
+
+  .btn-pill svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .brand-title {
+    font-size: 0.94rem;
   }
 
   .fx-toast-layer {

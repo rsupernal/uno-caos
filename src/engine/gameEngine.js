@@ -14,6 +14,29 @@ import {
   isBombDefuseCard,
 } from './rules.js';
 
+function normalizeRoster(roster, defaultDifficulty) {
+  if (!Array.isArray(roster) || roster.length < 2) return null;
+  const clamped = roster.slice(0, 4);
+  return clamped.map((entry, idx) => {
+    const isHuman = Boolean(entry && entry.isHuman);
+    const rawName = String((entry && entry.name) || '').trim();
+    const fallbackName = isHuman
+      ? idx === 0
+        ? 'Anfitrião'
+        : `Jogador ${idx + 1}`
+      : `Robô ${idx}`;
+    const diff = ['easy', 'medium', 'hard', 'master'].includes(entry?.difficulty)
+      ? entry.difficulty
+      : defaultDifficulty;
+    return {
+      id: String(entry?.id || (isHuman ? `p_human_${idx}` : `p_bot_${idx}`)),
+      name: rawName.slice(0, 18) || fallbackName,
+      isHuman,
+      difficulty: isHuman ? null : diff,
+    };
+  });
+}
+
 function normalizeConfig(config = {}) {
   const botCount = Math.min(3, Math.max(1, Number(config.botCount) || 1));
   const difficulty = ['easy', 'medium', 'hard', 'master'].includes(
@@ -34,7 +57,16 @@ function normalizeConfig(config = {}) {
     ...DEFAULT_ENABLED_SPECIALS,
     ...(config.enabledSpecials || {}),
   };
-  return { botCount, difficulty, mode, stacking, combos, enabledSpecials };
+  const playerRoster = normalizeRoster(config.playerRoster, difficulty);
+  return {
+    botCount,
+    difficulty,
+    mode,
+    stacking,
+    combos,
+    enabledSpecials,
+    playerRoster,
+  };
 }
 
 export class GameEngine {
@@ -51,6 +83,18 @@ export class GameEngine {
   }
 
   _createPlayers() {
+    if (Array.isArray(this.config.playerRoster) && this.config.playerRoster.length >= 2) {
+      return this.config.playerRoster.map((entry, idx) => ({
+        id: entry.id,
+        index: idx,
+        name: entry.name,
+        isHuman: entry.isHuman,
+        difficulty: entry.isHuman ? null : entry.difficulty || this.config.difficulty,
+        hand: [],
+        score: 0,
+      }));
+    }
+
     const players = [
       {
         id: 'p_human',
@@ -74,6 +118,19 @@ export class GameEngine {
       });
     }
     return players;
+  }
+
+  setSeatControl(playerIndex, { isHuman, name, difficulty } = {}) {
+    const player = this.players[playerIndex];
+    if (!player) return false;
+    if (typeof isHuman === 'boolean') {
+      player.isHuman = isHuman;
+      player.difficulty = isHuman ? null : difficulty || this.config.difficulty;
+    }
+    if (typeof name === 'string' && name.trim()) {
+      player.name = name.trim().slice(0, 18);
+    }
+    return true;
   }
 
   subscribe(listener) {
@@ -189,6 +246,7 @@ export class GameEngine {
     const topCard = this.getTopCard();
     const myPlayer = this.players[forPlayerIndex];
     return {
+      viewerIndex: forPlayerIndex,
       config: {
         ...this.config,
         enabledSpecials: { ...this.config.enabledSpecials },
@@ -1669,6 +1727,10 @@ export class GameEngine {
       });
       if (paused) return { ok: true };
     }
+    this._emit('turn_passed', {
+      playerIndex,
+      playerName: this.players[playerIndex]?.name || '',
+    });
     this._advanceTurn(playerIndex, 1);
     return { ok: true };
   }

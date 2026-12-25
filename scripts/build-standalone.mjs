@@ -14,6 +14,7 @@ const MODULE_ORDER = [
   'src/ai/botAI.js',
   'src/audio/soundEngine.js',
   'src/storage/statsStore.js',
+  'src/net/peerRoom.js',
   'src/ui/cardRenderer.js',
   'src/ui/modals.js',
   'src/ui/pacing.js',

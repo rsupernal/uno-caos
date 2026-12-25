@@ -148,3 +148,94 @@ export function needsColorSelection(type) {
     type === 'bomb'
   );
 }
+
+export function getRuleContextFromView(view) {
+  if (!view) return null;
+  return {
+    config: view.config,
+    topCard: view.topCard,
+    activeColor: view.activeColor,
+    pendingDraw: view.pendingDraw,
+    pendingDrawType: view.pendingDrawType,
+    colorLock: view.colorLock,
+    lastSpecialPlayed: view.lastSpecialPlayed,
+  };
+}
+
+export function canViewPlayerPlayCard(view, cardId) {
+  if (!view || !cardId) return false;
+  const viewerIndex = typeof view.viewerIndex === 'number' ? view.viewerIndex : 0;
+  if (view.currentPlayerIndex !== viewerIndex) return false;
+  const card = (view.myHand || []).find((c) => c.id === cardId);
+  if (!card) return false;
+  const ctx = getRuleContextFromView(view);
+  if (view.phase === 'AWAITING_DRAWN_DECISION') {
+    return card.id === view.drawnPlayableCardId && canPlayCard(card, ctx);
+  }
+  if (view.phase !== 'AWAITING_TURN') return false;
+  return canPlayCard(card, ctx);
+}
+
+export function canViewPlayerPlayCombo(view, cardIds) {
+  if (!view || !Array.isArray(cardIds) || cardIds.length === 0) return false;
+  if (cardIds.length === 1) return canViewPlayerPlayCard(view, cardIds[0]);
+  if (view.config && view.config.combos === false) return false;
+  const viewerIndex = typeof view.viewerIndex === 'number' ? view.viewerIndex : 0;
+  if (view.currentPlayerIndex !== viewerIndex) return false;
+  if (view.phase !== 'AWAITING_TURN' && view.phase !== 'AWAITING_DRAWN_DECISION') {
+    return false;
+  }
+  if (
+    view.phase === 'AWAITING_DRAWN_DECISION' &&
+    cardIds[0] !== view.drawnPlayableCardId
+  ) {
+    return false;
+  }
+  const cards = [];
+  const seen = new Set();
+  for (const id of cardIds) {
+    if (seen.has(id)) return false;
+    seen.add(id);
+    const found = (view.myHand || []).find((c) => c.id === id);
+    if (!found) return false;
+    cards.push(found);
+  }
+  return canPlayCombo(cards, getRuleContextFromView(view));
+}
+
+export function getViewPlayerComboPartners(view, firstCardId) {
+  if (!view || !firstCardId) return [];
+  if (view.config && view.config.combos === false) return [];
+  if (!canViewPlayerPlayCard(view, firstCardId)) return [];
+  const firstCard = (view.myHand || []).find((c) => c.id === firstCardId);
+  if (!firstCard) return [];
+  return getComboPartners(firstCard, view.myHand || [], getRuleContextFromView(view));
+}
+
+export function sanitizeEventsForPlayer(events, forPlayerIndex) {
+  if (!Array.isArray(events)) return [];
+  return events.map((ev) => {
+    if (!ev || typeof ev !== 'object') return ev;
+    if (
+      ev.type === 'cards_drawn' &&
+      ev.playerIndex !== forPlayerIndex &&
+      Array.isArray(ev.cards)
+    ) {
+      return {
+        ...ev,
+        cards: ev.cards.map((_, i) => ({ id: `hidden_draw_${i}`, hidden: true })),
+      };
+    }
+    if (
+      ev.type === 'gift_sent' &&
+      ev.fromIndex !== forPlayerIndex &&
+      Array.isArray(ev.cards)
+    ) {
+      return {
+        ...ev,
+        cards: ev.cards.map((_, i) => ({ id: `hidden_gift_${i}`, hidden: true })),
+      };
+    }
+    return { ...ev };
+  });
+}
